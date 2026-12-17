@@ -6,6 +6,12 @@ export type LessonProgressItem = {
   language: string
   total_tasks: number
   solved_tasks: number
+  /** Сколько задач из урока ученик уже открывал. */
+  attempted_tasks?: number
+  /** Сколько задач решено с первой попытки. */
+  first_try_solved?: number
+  /** Сколько задач уже проверено (есть хотя бы один проверенный ответ). */
+  graded_tasks?: number
 }
 
 export default function LessonProgress({ items, title }: { items: LessonProgressItem[]; title?: string }) {
@@ -27,8 +33,8 @@ export default function LessonProgress({ items, title }: { items: LessonProgress
     if (pct === 100) return '#3dd179' // зелёный — полностью пройдено
     if (pct >= 70) return '#17a2b8'   // бирюзовый — почти пройдено
     if (pct >= 40) return '#f39c12'   // оранжевый — средний прогресс
-    if (pct > 10) return '#e67e22'    // тёмно-оранжевый — небольшой прогресс
-    return '#e74c3c'                  // красный — 0–10% пройдено
+    if (pct > 0) return '#e67e22'     // тёмно-оранжевый — начало положено
+    return '#6f7b8a'                  // серый — ещё не начато, без «красной» тревоги
   }
 
   return (
@@ -86,6 +92,11 @@ export default function LessonProgress({ items, title }: { items: LessonProgress
                   <span style={{ color: '#e6e6e6' }}>{`${item.solved_tasks} / ${item.total_tasks}`}</span>
                   <span style={{ color: progressColor(pct), fontWeight: 700 }}>{`${pct}%`}</span>
                 </div>
+                {item.graded_tasks !== undefined && item.graded_tasks > 0 && (
+                  <div style={{ fontSize: 11, color: '#6f7b8a' }}>
+                    {`С первой попытки: ${item.first_try_solved ?? 0} из ${item.graded_tasks}`}
+                  </div>
+                )}
               </div>
             )
           })}

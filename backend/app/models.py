@@ -108,6 +108,50 @@ class Task(Base):
     submissions: Mapped[list[Submission]] = relationship("Submission", back_populates="task")
 
 
+class UserAchievement(Base):
+    """Выданное ученику достижение (одно на пару user_id + achievement_id)."""
+
+    __tablename__ = "user_achievements"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    achievement_id: Mapped[str] = mapped_column(String(120), primary_key=True)
+    earned_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+    # NULL = тост ещё не показан ученику (офлайн-выдача/проверка учителем).
+    notified_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # Снимок звёзд на момент выдачи: правка каталога не отбирает начисленное.
+    stars: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+    __table_args__ = (
+        Index("ix_user_achievements_user", "user_id", "earned_at"),
+        Index("ix_user_achievements_pending", "user_id", "notified_at"),
+    )
+
+
+class CustomAchievement(Base):
+    """Собственное достижение, созданное администратором в конструкторе."""
+
+    __tablename__ = "custom_achievements"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(150), nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    hint: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    category: Mapped[str] = mapped_column(String(40), default="custom", nullable=False)
+    tier: Mapped[str] = mapped_column(String(20), default="common", nullable=False)
+    icon: Mapped[str] = mapped_column(String(40), default="star", nullable=False)
+    stars: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    mode: Mapped[str] = mapped_column(String(20), default="normal", nullable=False)
+    is_secret: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    condition_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    condition_target: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    condition_extra: Mapped[str] = mapped_column(Text, default="{}", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+
+    __table_args__ = (Index("ix_custom_achievements_active", "is_active"),)
+
+
 class Submission(Base):
     __tablename__ = "submissions"
 

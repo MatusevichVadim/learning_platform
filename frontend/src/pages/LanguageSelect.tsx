@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { listLanguages } from '../api'
+import { listLanguages, logout } from '../api'
 import { useNavigate } from 'react-router-dom'
-import UserCardButton from '../components/UserCardButton'
+import ProfileLinkButton from '../components/ProfileLinkButton'
 import LeaderboardModal from '../components/LeaderboardModal'
 
 type Language = { id: string; name: string; image_url?: string }
@@ -19,33 +19,35 @@ export default function LanguageSelect() {
       .catch((err: any) => setError(err.response?.data?.detail || 'Ошибка загрузки языков'))
   }, [])
 
-  const handleChangeName = () => {
-    navigate('/')
+  const handleLogout = () => {
+    // Without ending the session the root redirect would send the user
+    // straight back here, so log out explicitly before leaving.
+    logout().finally(() => navigate('/login', { replace: true }))
   }
 
   return (
     <div className="container">
-      <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-          <h1 className="title" style={{ margin: 0 }}>{'Выберите язык'}</h1>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <UserCardButton inline />
-            <button
-              className="btn"
-              onClick={() => setShowLeaderboard(true)}
-              style={{ backgroundColor: '#f39c12', color: '#000', fontSize: '14px', padding: '8px 16px' }}
-            >
-              Лидерборд
-            </button>
-            <button
-              className="btn"
-              onClick={handleChangeName}
-              style={{ backgroundColor: '#dc3545', color: 'white', fontSize: '14px', padding: '8px 16px' }}
-            >
-              Выход
-            </button>
-          </div>
+      <div className="btn-row" style={{ marginBottom: '20px', justifyContent: 'space-between' }}>
+        <button
+          className="btn"
+          onClick={handleLogout}
+          style={{ backgroundColor: '#dc3545', color: 'white', fontSize: '14px', padding: '8px 16px' }}
+        >
+          Выход
+        </button>
+        <div className="btn-row">
+          <ProfileLinkButton showStreak={false} />
+          <button
+            className="btn"
+            onClick={() => setShowLeaderboard(true)}
+            style={{ backgroundColor: '#f39c12', color: '#000', fontSize: '14px', padding: '8px 16px' }}
+          >
+            Лидерборд
+          </button>
         </div>
+      </div>
+      <div className="card">
+        <h1 className="title">{'Выберите язык'}</h1>
         {error && <div style={{ color: '#dc3545', marginBottom: 16 }}>{error}</div>}
         {langs.length === 0 && !error && (
           <div style={{ padding: 32, textAlign: 'center', color: '#a9b1bb', border: '1px dashed #243049', borderRadius: 12 }}>

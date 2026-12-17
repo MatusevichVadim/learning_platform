@@ -9,6 +9,7 @@ import LanguagesTab from './LanguagesTab'
 import SubmissionsTab from './SubmissionsTab'
 import UsersTab from './UsersTab'
 import TeachersTab from './TeachersTab'
+import AdminAchievementsTab from './AchievementsTab'
 import LeaderboardModal from '../../components/LeaderboardModal'
 
 export default function AdminDashboard() {
@@ -20,7 +21,7 @@ export default function AdminDashboard() {
   const [creator, setCreator] = useS<{ language: 'python'|'csharp'; lessonId?: number; type?: 'quiz'|'code'; title: string; description: string; options: string[]; correct?: string; tests: string }>({ language: 'python', title: '', description: '', options: ['', '', '', ''], tests: '' })
   const [updateTaskForm, setUpdateTaskForm] = useS({ id: 1, title: '', description: '', kind: 'quiz', test_spec: '' })
   const [view, setView] = useS<'add' | 'update'>('add')
-  const [section, setSection] = useS<'tasks' | 'lessons' | 'languages' | 'users' | 'teachers'>('languages')
+  const [section, setSection] = useS<'tasks' | 'lessons' | 'languages' | 'users' | 'teachers' | 'achievements'>('languages')
   const [adminTab, setAdminTab] = useS<'tables' | 'manage'>('tables')
   const [showLeaderboard, setShowLeaderboard] = useState(false)
 
@@ -160,6 +161,17 @@ export default function AdminDashboard() {
           >
             Учителя
           </button>
+          <button
+            className="tab"
+            onClick={() => setSection('achievements')}
+            style={{
+              backgroundColor: section === 'achievements' ? '#3dd179' : '#101a2a',
+              color: section === 'achievements' ? '#092013' : '#e6edf3',
+              fontWeight: section === 'achievements' ? 'bold' : 'normal'
+            }}
+          >
+            Достижения
+          </button>
         </div>
         {section === 'languages' && (
           <LanguagesTab />
@@ -205,6 +217,9 @@ export default function AdminDashboard() {
         )}
         {section === 'teachers' && (
           <TeachersTab />
+        )}
+        {section === 'achievements' && (
+          <AdminAchievementsTab />
         )}
         </div>
       )}

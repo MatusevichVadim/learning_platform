@@ -39,9 +39,9 @@ export default function UserProtectedRoute({ children }: UserProtectedRouteProps
     )
   }
 
-  // Redirect to home page if not authenticated
+  // Redirect to the single login page if not authenticated
   if (!isAuthenticated) {
-    return <Navigate to="/" replace />
+    return <Navigate to="/login" replace />
   }
 
   // Render children if authenticated

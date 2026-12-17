@@ -24,7 +24,7 @@ export default function Lessons() {
   return (
     <div className="container">
       {/* Back button at the top */}
-        <div style={{ marginBottom: '20px' }}>
+        <div className="btn-row" style={{ marginBottom: '20px', justifyContent: 'space-between' }}>
           <button 
             className="btn"
             onClick={() => navigate('/languages')}

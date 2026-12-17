@@ -1,15 +1,14 @@
 from __future__ import annotations
 
-from typing import Annotated
-
-from fastapi import APIRouter, Depends, HTTPException, Header, Query
-from sqlalchemy import select, func, or_, asc, desc, case, and_
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import select, func, asc, desc
 from sqlalchemy.orm import Session
 
 from ..access import ensure_lesson_access, get_user_language_ids, visible_lessons_condition
-from ..models import Submission, Task, Lesson, User, Language
+from ..achievements import ack_achievements, get_streak_summary, pending_achievements
+from ..models import Submission, Task, Lesson, User
 from ..schemas import ProfileSummary, SubmissionDetail
-from ..rating import effective_rating
+from ..stats import build_user_card
 from ..deps import get_current_user, get_db
 
 router = APIRouter(tags=["profile"])
@@ -23,150 +22,16 @@ def get_card(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    user_id = current_user.id
+    # Один расчёт на все роли: см. app/stats.py.
     language_ids = get_user_language_ids(db, current_user)
-    visible_lesson = Lesson.language_id.in_(language_ids)
-
-    # --- Combined stats query: 7 separate count queries → 1 query ---
-    # Uses conditional aggregation to compute all stats in a single round-trip.
-    stats_row = db.execute(
-        select(
-            func.count().label("total_submissions"),
-            func.count(case((Submission.is_correct == True, 1), else_=None)).label("correct_submissions"),
-            func.count(case((Submission.status == "pending", 1), else_=None)).label("pending_submissions"),
-            func.count(func.distinct(case((Submission.is_correct == True, Submission.task_id), else_=None))).label("solved_tasks"),
-            func.count(func.distinct(case((and_(Submission.is_correct == True, Task.kind == "code"), Submission.task_id), else_=None))).label("solved_code_tasks"),
-            func.count(func.distinct(case((and_(Submission.is_correct == True, Task.kind == "quiz"), Submission.task_id), else_=None))).label("solved_quiz_tasks"),
-            func.count(func.distinct(Submission.task_id)).label("attempted_tasks"),
-        )
-        .select_from(Submission)
-        .join(Task, Task.id == Submission.task_id)
-        .join(Lesson, Lesson.id == Task.lesson_id)
-        .where(Submission.user_id == user_id, visible_lesson)
-    ).first()
-
-    total_submissions = stats_row.total_submissions or 0
-    correct_submissions = stats_row.correct_submissions or 0
-    pending_submissions = stats_row.pending_submissions or 0
-    solved_tasks = stats_row.solved_tasks or 0
-    solved_code_tasks = stats_row.solved_code_tasks or 0
-    solved_quiz_tasks = stats_row.solved_quiz_tasks or 0
-    attempted_tasks = stats_row.attempted_tasks or 0
-
-    success_rate = round((correct_submissions / total_submissions * 100), 1) if total_submissions else 0.0
-
-    stmt = (
-        select(
-            Submission,
-            Task.lesson_id,
-            Task.title.label('task_title'),
-            Lesson.title.label('lesson_title'),
-            Language.name.label('language'),
-        )
-        .join(Task, Task.id == Submission.task_id)
-        .join(Lesson, Lesson.id == Task.lesson_id)
-        .join(Language, Language.id == Lesson.language_id)
-        .where(Submission.user_id == user_id, visible_lesson)
+    return build_user_card(
+        db,
+        current_user,
+        language_ids=language_ids,
+        search=search,
+        sort_by=sort_by,
+        order=order,
     )
-
-    if search:
-        like = f"%{search}%"
-        stmt = stmt.where(or_(Lesson.title.ilike(like), Task.title.ilike(like), Language.name.ilike(like)))
-
-    sort_columns = {
-        "created_at": Submission.created_at,
-        "lesson_title": Lesson.title,
-        "task_title": Task.title,
-        "status": Submission.status,
-        "language": Language.name,
-    }
-    column = sort_columns.get(sort_by, Submission.created_at)
-    if order == "asc":
-        stmt = stmt.order_by(asc(column))
-    else:
-        stmt = stmt.order_by(desc(column))
-
-    rows = db.execute(stmt).all()
-    submissions = []
-    for s, lesson_id, task_title, lesson_title, language in rows:
-        status = getattr(s, 'status', 'completed')
-        submissions.append({
-            "id": s.id,
-            "lesson_id": int(lesson_id),
-            "lesson_title": lesson_title,
-            "language": language,
-            "task_id": s.task_id,
-            "task_title": task_title,
-            "is_correct": s.is_correct,
-            "result": s.result,
-            "status": status,
-            "code": s.code,
-            "created_at": s.created_at,
-        })
-
-    # --- Combined lesson progress query: N+1 (2 queries per lesson) → 1 query ---
-    # Uses GROUP BY to compute total_tasks and solved_tasks for all lessons
-    # in a single round-trip.
-    lesson_progress_stmt = (
-        select(
-            Lesson.id,
-            Lesson.title,
-            Language.name,
-            func.count(Task.id).label("total_tasks"),
-            func.count(func.distinct(case((Submission.is_correct == True, Submission.task_id), else_=None))).label("solved_tasks"),
-        )
-        .select_from(Lesson)
-        .join(Language, Language.id == Lesson.language_id)
-        .join(Task, Task.lesson_id == Lesson.id)
-        .join(Submission, Submission.task_id == Task.id)
-        .where(Submission.user_id == user_id, visible_lesson)
-        .group_by(Lesson.id, Lesson.title, Language.name)
-    )
-    lesson_rows = db.execute(lesson_progress_stmt).all()
-    lesson_progress = []
-    for lid, ltitle, lname, total_tasks, solved_tasks_lp in lesson_rows:
-        lesson_progress.append({
-            "lesson_id": int(lid),
-            "lesson_title": ltitle,
-            "language": lname,
-            "total_tasks": total_tasks or 0,
-            "solved_tasks": solved_tasks_lp or 0,
-        })
-    lesson_progress.sort(key=lambda x: (x["language"], x["lesson_title"]))
-
-    user_rank = db.execute(
-        select(func.count(User.id)).where(
-            (User.rating + User.rating_bonus) > (current_user.rating or 0) + (current_user.rating_bonus or 0)
-        )
-    ).scalar() or 0
-    user_rank += 1
-
-    return {
-        "user": {
-            "id": current_user.id,
-            "username": current_user.username,
-            "full_name": current_user.full_name,
-            "role": current_user.role,
-            "is_active": current_user.is_active,
-            "created_at": current_user.created_at,
-            "rating": effective_rating(current_user),
-            "rating_bonus": current_user.rating_bonus or 0,
-            "user_class": current_user.user_class,
-            "rank": user_rank,
-        },
-        "stats": {
-            "total_submissions": total_submissions,
-            "correct_submissions": correct_submissions,
-            "pending_submissions": pending_submissions,
-            "solved_tasks": solved_tasks,
-            "solved_code_tasks": solved_code_tasks,
-            "solved_quiz_tasks": solved_quiz_tasks,
-            "attempted_tasks": attempted_tasks,
-            "success_rate": success_rate,
-        },
-        "submissions": submissions,
-        "lesson_progress": lesson_progress,
-    }
 
 
 @router.get("/summary", response_model=ProfileSummary)
@@ -174,52 +39,52 @@ def get_summary(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    # Та же статистика, что и в карточке, — чтобы цифры не расходились.
     language_ids = get_user_language_ids(db, current_user)
-    visible_lesson = visible_lessons_condition(current_user, language_ids)
-
-    # Total solved unique tasks
-    solved_stmt = (
-        select(func.count(func.distinct(Submission.task_id)))
-        .select_from(Submission)
-        .join(Task, Task.id == Submission.task_id)
-        .join(Lesson, Lesson.id == Task.lesson_id)
-        .where(Submission.user_id == current_user.id)
-        .where(Submission.is_correct == True, visible_lesson)
-    )
-    total_solved = db.execute(solved_stmt).scalar() or 0
-
-    # Total submissions
-    total_submissions_stmt = (
-        select(func.count(Submission.id))
-        .select_from(Submission)
-        .join(Task, Task.id == Submission.task_id)
-        .join(Lesson, Lesson.id == Task.lesson_id)
-        .where(Submission.user_id == current_user.id, visible_lesson)
-    )
-    total_submissions = db.execute(total_submissions_stmt).scalar() or 0
-
-    # Success rate
-    success_rate = (total_solved / total_submissions * 100) if total_submissions > 0 else 0.0
-
-    # Languages progress
-    langs_stmt = (
-        select(Lesson.language, func.count(func.distinct(Submission.task_id)).label("solved"))
-        .join(Task, Task.lesson_id == Lesson.id)
-        .join(Submission, Submission.task_id == Task.id)
-        .where(Submission.user_id == current_user.id, Submission.is_correct == True, visible_lesson)
-        .group_by(Lesson.language)
-    )
-    langs_rows = db.execute(langs_stmt).all()
-    languages_progress = {}
-    for lang, solved in langs_rows:
-        languages_progress[lang] = {"solved": solved}
+    card = build_user_card(db, current_user, language_ids=language_ids)
+    stats = card["stats"]
 
     return ProfileSummary(
-        total_solved=total_solved,
-        total_submissions=total_submissions,
-        success_rate=round(success_rate, 1),
-        languages_progress=languages_progress,
+        total_solved=stats["solved_tasks"],
+        total_submissions=stats["total_submissions"],
+        first_try_rate=stats["first_try_rate"],
+        sessions_count=stats["sessions_count"],
+        streak_weeks=stats["streak_weeks"],
+        lessons_started=stats["lessons_started"],
+        lessons_total=stats["lessons_total"],
+        languages_progress=card["languages_progress"],
     )
+
+
+@router.get("/achievements/pending")
+def get_pending_achievements(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Новые достижения, которые ученик ещё не видел в тосте."""
+    return pending_achievements(db, current_user.id)
+
+
+@router.post("/achievements/ack")
+def ack_pending_achievements(
+    data: dict | None = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Отметить показанные тосты (идемпотентно, только свои строки)."""
+    raw_codes = (data or {}).get("codes")
+    codes = [str(code) for code in raw_codes] if isinstance(raw_codes, list) else None
+    count = ack_achievements(db, current_user.id, codes)
+    return {"status": "ok", "acked": count}
+
+
+@router.get("/streak")
+def get_streak(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Текущая и лучшая серия + шкала рубежей для виджета."""
+    return get_streak_summary(db, current_user.id)
 
 
 @router.get("/submissions")

@@ -1,117 +1,88 @@
 from __future__ import annotations
 
-"""
-Rating system for the learning platform.
+"""Рейтинг ученика TaskGym.
 
-A user's rating is composed of two parts:
+``users.rating`` = сумма ``tasks.rating`` за уникальные решённые задачи
++ сумма ``stars`` выданных достижений (снимок на момент выдачи).
+``users.rating_bonus`` — ручная правка администратора; эффективный рейтинг
+в интерфейсе = ``rating + rating_bonus``.
 
-1. ``rating``  - computed automatically from the user's submission history:
-   - Every *distinct* task solved correctly awards that task's ``rating`` (1-5 points).
-   - Solving tasks *consecutively without errors* builds a "streak". When the
-     streak reaches one of the milestones below, a bonus is awarded.
-
-2. ``rating_bonus`` - an optional manual adjustment set by an administrator
-   (e.g. for offline achievements). It is simply added to ``rating``.
-
-The effective rating shown everywhere is ``rating + rating_bonus``.
-
-Streak bonuses
---------------
-The streak is the number of *consecutive correct* submissions. Any incorrect
-or pending submission resets the streak to 0. When the streak hits exactly one
-of the milestones, the corresponding bonus is added:
-
-    milestone  bonus
-    --------   -----
-    5          +5
-    10         +10
-    15         +15
-    20         +20
-
-(See ``STREAK_MILESTONES`` / ``streak_bonus`` below. The bonus equals the
-milestone value, so reaching a 20-streak gives +20 points.)
+Повторяемых бонусов за серию больше нет: рубежи серии 5/10/15/20/... —
+одноразовые достижения из ``achievements.py``. ``pending`` — пауза серии,
+ошибка сбрасывает текущую серию, но не отбирает полученное.
 """
 
-from sqlalchemy import select
-from sqlalchemy import func
+from dataclasses import dataclass
 
-from .models import Submission, Task, User
+from sqlalchemy import func, select
 
-# Consecutive-correct-solve milestones that grant a streak bonus.
-STREAK_MILESTONES = (5, 10, 15, 20)
-
-
-def streak_bonus(streak: int) -> int:
-    """Return the bonus awarded for a streak that has just reached ``streak``.
-
-    Only the exact milestone values grant a bonus; anything else returns 0.
-    """
-    if streak in STREAK_MILESTONES:
-        return streak
-    return 0
+from . import achievements as ach
+from .models import User, UserAchievement
 
 
-def compute_rating_base(db, user_id: int) -> int:
-    """Compute the automatic part of a user's rating from their submissions.
+@dataclass(frozen=True)
+class RatingComputation:
+    """Снимок рейтинга без выдачи новых достижений (для baseline/delta)."""
 
-    Submissions are processed in chronological order. For each correct
-    submission we:
-      * award the task's rating the first time that task is solved, and
-      * award a streak bonus whenever the running streak hits a milestone.
-    An incorrect/pending submission resets the streak.
-
-    Optimization: selects only the columns needed for computation instead of
-    loading full ORM objects, reducing memory and query time.
-    """
-    rows = db.execute(
-        select(
-            Submission.task_id,
-            Submission.is_correct,
-            Submission.status,
-            Task.rating,
-        )
-        .join(Task, Task.id == Submission.task_id)
-        .where(Submission.user_id == user_id)
-        .order_by(Submission.created_at.asc(), Submission.id.asc())
-    ).all()
-
-    rating = 0
-    streak = 0
-    solved_tasks: set[int] = set()
-
-    for task_id, is_correct, status, task_rating in rows:
-        if is_correct:
-            streak += 1
-            # Award the task's rating only the first time it is solved correctly.
-            if task_id not in solved_tasks:
-                solved_tasks.add(task_id)
-                rating += int(task_rating or 1)
-            # Award a streak bonus when a milestone is reached.
-            rating += streak_bonus(streak)
-        else:
-            # Any wrong/pending submission breaks the consecutive-correct streak.
-            streak = 0
-
-    return rating
-
-
-def recompute_user_rating(db, user_id: int) -> int:
-    """Recompute and persist ``user.rating`` for a single user. Returns the value."""
-    user = db.get(User, user_id)
-    if user is None:
-        return 0
-    user.rating = compute_rating_base(db, user_id)
-    db.flush()
-    return user.rating
-
-
-def recompute_all_ratings(db) -> None:
-    """Recompute ``rating`` for every user (used after bulk task changes)."""
-    users = db.execute(select(User)).scalars().all()
-    for user in users:
-        recompute_user_rating(db, user.id)
+    rating: int
+    base_rating: int = 0
+    achievement_stars: int = 0
+    streak: int = 0
+    best_streak: int = 0
 
 
 def effective_rating(user: User) -> int:
-    """The rating shown in the UI: computed rating + manual admin bonus."""
+    """Рейтинг, который видит пользователь: автоматический + ручной бонус."""
     return (user.rating or 0) + (user.rating_bonus or 0)
+
+
+def compute_rating(db, user_id: int) -> RatingComputation:
+    """Прочитать текущий рейтинг по истории и уже выданным достижениям.
+
+    Ничего не пишет в БД и не выдаёт новые достижения. Используется как
+    baseline перед действием, чтобы дельта показывала только его эффект.
+    """
+    rows = ach.load_history_rows(db, user_id)
+    state = ach.replay(rows)
+    base = sum(state.solved.values())
+    stars = int(
+        db.execute(
+            select(func.coalesce(func.sum(UserAchievement.stars), 0)).where(
+                UserAchievement.user_id == user_id
+            )
+        ).scalar()
+        or 0
+    )
+    return RatingComputation(
+        rating=base + stars,
+        base_rating=base,
+        achievement_stars=stars,
+        streak=state.streak,
+        best_streak=state.best_streak,
+    )
+
+
+def compute_rating_base(db, user_id: int) -> int:
+    return compute_rating(db, user_id).rating
+
+
+def apply_rating(
+    db,
+    user_id: int,
+    *,
+    mark_notified: bool = True,
+    rating_before: int | None = None,
+) -> ach.ProgressResult:
+    """Пересчитать прогресс, выдать новые достижения и записать рейтинг."""
+    return ach.recompute_user_progress(
+        db, user_id, mark_notified=mark_notified, rating_before=rating_before
+    )
+
+
+def recompute_user_rating(db, user_id: int, *, mark_notified: bool = True) -> int:
+    return apply_rating(db, user_id, mark_notified=mark_notified).rating
+
+
+def recompute_all_ratings(db, *, mark_notified: bool = True) -> dict[str, int]:
+    """Пересчитать рейтинг и достижения всех пользователей."""
+    return ach.recompute_all_progress(db, mark_notified=mark_notified)

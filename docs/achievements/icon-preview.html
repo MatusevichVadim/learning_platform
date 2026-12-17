@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaskGym — иконки достижений (вариант B/D, рамки по тирам)</title>
+<style>
+  :root {
+    --bg: #0e1422;
+    --card: #151c2c;
+    --text: #e6edf3;
+    --muted: #a9b1bb;
+    --border: #243049;
+    --green: #3dd179;
+    --common: #8fa3bf;
+    --rare: #4aa3ff;
+    --epic: #b06cff;
+    --legend: #ffb734;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 32px clamp(16px, 4vw, 56px) 64px;
+    color: var(--text);
+    font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background:
+      radial-gradient(900px 500px at 10% -10%, rgba(61, 209, 121, .10), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(176, 108, 255, .10), transparent 55%),
+      linear-gradient(135deg, #0a0e1a 0%, #1a1f3a 50%, #0d1117 100%);
+    min-height: 100vh;
+  }
+  h1 { margin: 0 0 6px; font-size: 26px; }
+  .lead { color: var(--muted); margin: 0 0 28px; max-width: 900px; line-height: 1.5; }
+  .lead code, .note code { color: #c7d6ee; }
+  section {
+    background: rgba(21, 28, 44, .86);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 22px 24px;
+    margin-bottom: 20px;
+    max-width: 1100px;
+  }
+  h2 { margin: 0 0 4px; font-size: 18px; }
+  .note { color: var(--muted); font-size: 13px; margin: 0 0 18px; line-height: 1.5; }
+  .row { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+  .tile {
+    width: 136px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+  }
+  .tile .name { font-size: 12.5px; line-height: 1.25; }
+  .tile .sub { font-size: 11px; color: var(--muted); }
+
+  /* ---------- Бейдж: SVG-рамка тира + SVG-глиф ---------- */
+  .badge {
+    --tier: var(--common);
+    position: relative;
+    width: 64px;
+    height: 64px;
+    color: var(--tier);
+    filter: drop-shadow(0 0 7px color-mix(in srgb, var(--tier) 45%, transparent));
+  }
+  .badge svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .badge .glyph {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+  }
+  .badge .glyph svg {
+    width: 46%;
+    height: 46%;
+    stroke: var(--tier);
+    fill: none;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 0 3px color-mix(in srgb, var(--tier) 65%, transparent));
+  }
+  .badge .mark {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 26px;
+    color: var(--tier);
+  }
+  .badge.sm { width: 40px; height: 40px; }
+  .badge.sm .mark { font-size: 17px; }
+  .badge.xs { width: 26px; height: 26px; filter: none; }
+  .badge.xs .mark { font-size: 12px; }
+
+  .badge.locked {
+    filter: grayscale(1) brightness(.85);
+    opacity: .5;
+  }
+  .badge.locked .glyph svg { stroke: #9aa7b8; filter: none; }
+
+  .progress {
+    width: 96px;
+    height: 5px;
+    border-radius: 99px;
+    background: #243049;
+    overflow: hidden;
+  }
+  .progress > i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--green), #7ee7a5);
+  }
+  .progress.rare > i { background: linear-gradient(90deg, #2f87e0, #7cc0ff); }
+  .progress.epic > i { background: linear-gradient(90deg, #8b4fe0, #c79bff); }
+
+  .tier-common { --tier: var(--common); }
+  .tier-rare { --tier: var(--rare); }
+  .tier-epic { --tier: var(--epic); }
+  .tier-legend { --tier: var(--legend); }
+
+  .toast-demo {
+    margin-top: 18px;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px 12px 12px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #1b2740, #141d31);
+    border: 1px solid #b06cff66;
+    box-shadow: 0 12px 30px -14px rgba(176, 108, 255, .55);
+  }
+  .toast-demo .t-title { font-weight: 700; font-size: 14px; }
+  .toast-demo .t-sub { font-size: 12px; color: var(--muted); }
+  .toast-demo .t-pts { margin-left: 6px; font-weight: 800; color: var(--legend); white-space: nowrap; }
+  .caption { font-size: 12px; color: var(--muted); margin-top: 14px; }
+  .tier-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .tier-card {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: rgba(14, 20, 34, .55);
+  }
+  .tier-card .t-name { font-weight: 700; font-size: 14px; }
+  .tier-card .t-desc { color: var(--muted); font-size: 12px; line-height: 1.4; margin-top: 2px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="badgeBg" cx="38%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#263352"/>
+      <stop offset="55%" stop-color="#18213a"/>
+      <stop offset="100%" stop-color="#0f1628"/>
+    </radialGradient>
+  </defs>
+</svg>
+
+<h1>Иконки достижений TaskGym — вариант B/D с рамками по тирам</h1>
+<p class="lead">
+  План — <code>docs/achievements-plan.md</code>. Рамка и цвет тира рисуются кодом
+  (один компонент <code>AchievementBadge</code>), глиф — inline-SVG 24×24 (Lucide/свои).
+  Тир различается <b>и формой рамки, и цветом</b>, поэтому читается даже без цвета.
+</p>
+
+<section>
+  <h2>Четыре тира: рамка + цвет</h2>
+  <p class="note">Форма рамки — часть образа достижения. «Не получено» — та же рамка, но серая и приглушённая; прогресс-бар под бейджем.</p>
+  <div class="tier-grid" id="tiers"></div>
+</section>
+
+<section>
+  <h2>Примеры достижений</h2>
+  <p class="note">Обычные и редкие — основа каталога; эпические — «Без промахов», «Мастер сложного»; особые — Feats of Strength.</p>
+  <div class="row" id="examples"></div>
+  <div class="row" style="margin-top: 24px;" id="locked"></div>
+</section>
+
+<section>
+  <h2>Проверка размеров и тост</h2>
+  <p class="note">26 px — компактный список в карточке, 40 px — тост/заголовок вкладки, 64 px — сетка достижений.</p>
+  <div class="row" style="align-items: center; gap: 28px;" id="sizes"></div>
+  <div class="toast-demo" id="toast"></div>
+  <div class="caption">Тост — тот же компонент <code>ReviewToast</code>, новый вид <code>kind: 'achievement'</code>.</div>
+</section>
+
+<script>
+  const GLYPHS = {
+    flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+    target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+    mountain: '<path d="m8 3 4 8 5-5 5 15H2L8 3z"/>',
+    calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    book: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+    globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+  };
+
+  function starPoints(cx, cy, n, rOuter, rInner, rotDeg = 0) {
+    const pts = [];
+    for (let i = 0; i < n * 2; i++) {
+      const r = i % 2 === 0 ? rOuter : rInner;
+      const a = ((rotDeg + i * 180 / n) - 90) * Math.PI / 180;
+      pts.push((cx + r * Math.cos(a)).toFixed(2) + ',' + (cy + r * Math.sin(a)).toFixed(2));
+    }
+    return pts.join(' ');
+  }
+
+  // Рамки 64×64: форма + орнамент зависят от тира, цвет — через currentColor.
+  const FRAMES = {
+    common: `
+      <circle cx="32" cy="32" r="28.5" fill="url(#badgeBg)" stroke="currentColor" stroke-width="2"/>
+      <circle cx="32" cy="32" r="24" fill="none" stroke="currentColor" stroke-opacity=".32" stroke-width="1"/>
+    `,
+    rare: `
+      <circle cx="32" cy="32" r="28.5" fill="url(#badgeBg)" stroke="currentColor" stroke-width="2.4"/>
+      <circle cx="32" cy="32" r="23.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="1.5 3.6" stroke-linecap="round" opacity=".85"/>
+      <path d="M32 0.5l2.6 4.6L32 9.7l-2.6-4.6z" fill="currentColor"/>
+      <path d="M32 54.3l2.6 4.6-2.6 4.6-2.6-4.6z" fill="currentColor" opacity=".7"/>
+    `,
+    epic: `
+      <polygon points="58.79,43.10 43.10,58.79 20.90,58.79 5.21,43.10 5.21,20.90 20.90,5.21 43.10,5.21 58.79,20.90"
+               fill="url(#badgeBg)" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+      <polygon points="53.25,40.80 40.80,53.25 23.20,53.25 10.75,40.80 10.75,23.20 23.20,10.75 40.80,10.75 53.25,23.20"
+               fill="none" stroke="currentColor" stroke-width="1.3" opacity=".55" stroke-linejoin="round"/>
+      <path d="M32 0.8l3 4.6-3 4.6-3-4.6z" fill="currentColor"/>
+    `,
+    legend: `
+      <polygon points="M22 53l-5 10 7.5-2 4.5 4 4-11z" fill="currentColor" opacity=".85"/>
+      <polygon points="M42 53l5 10-7.5-2-4.5 4-4-11z" fill="currentColor" opacity=".85"/>
+      <polygon points="${starPoints(32, 31, 12, 31, 25, 0)}" fill="currentColor" opacity=".92"/>
+      <circle cx="32" cy="31" r="23.5" fill="url(#badgeBg)" stroke="currentColor" stroke-width="2"/>
+      <circle cx="32" cy="31" r="19" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".55"/>
+    `,
+  };
+
+  function badgeHtml({ tier = 'common', glyph, locked = false, secret = false, size = '', progress = null, progressTier = 'common' }) {
+    const mark = secret ? (locked ? '🔒' : '?') : '';
+    const glyphHtml = secret ? '' : `<div class="glyph"><svg viewBox="0 0 24 24">${GLYPHS[glyph]}</svg></div>`;
+    const sizeClass = size ? ` ${size}` : '';
+    return `
+      <div class="badge tier-${tier}${sizeClass}${locked ? ' locked' : ''}">
+        <svg viewBox="0 0 64 64">${FRAMES[tier]}</svg>
+        ${glyphHtml}
+        ${mark ? `<div class="mark">${mark}</div>` : ''}
+      </div>
+      ${progress !== null ? `<div class="progress ${progressTier}"><i style="width:${progress}%"></i></div>` : ''}
+    `;
+  }
+
+  // --- Тиры ---
+  const tierInfo = [
+    ['common', 'Обычное', 'Тонкое кольцо + внутренняя линия. Базовые достижения, которые закрывает большинство.'],
+    ['rare', 'Редкое', 'Двойной обод с пунктиром и ромбы сверху/снизу. Заметно, но не кричит.'],
+    ['epic', 'Эпическое', 'Восьмиугольный щит с внутренней гранью и камнем сверху. Для серьёзных серий и точности.'],
+    ['legend', 'Особое', 'Розетка с лучами, лентами и двойным кольцом. Feats of Strength и мета-достижения.'],
+  ];
+  document.getElementById('tiers').innerHTML = tierInfo.map(([tier, name, desc]) => `
+    <div class="tier-card">
+      ${badgeHtml({ tier, glyph: 'flame' })}
+      <div>
+        <div class="t-name">${name}</div>
+        <div class="t-desc">${desc}</div>
+      </div>
+    </div>
+  `).join('');
+
+  // --- Примеры ---
+  const examples = [
+    ['common', 'book', 'Десяток', 'обычное · 10 очков'],
+    ['common', 'mountain', 'Первый вызов', 'обычное · 10 очков'],
+    ['rare', 'target', 'Меткий', 'редкое · 15 очков'],
+    ['rare', 'calendar', 'Месяц в ритме', 'редкое · 20 очков'],
+    ['epic', 'flame', 'Двадцать подряд', 'эпическое · 35 очков'],
+    ['epic', 'target', 'Виртуоз', 'эпическое · 50 очков'],
+    ['legend', 'globe', 'Два языка', 'особое · 50 очков'],
+  ];
+  document.getElementById('examples').innerHTML = examples.map(([tier, glyph, name, sub]) => `
+    <div class="tile">
+      ${badgeHtml({ tier, glyph })}
+      <div class="name">${name}</div>
+      <div class="sub">${sub}</div>
+    </div>
+  `).join('');
+
+  // --- Не полученные / секретные ---
+  document.getElementById('locked').innerHTML = `
+    <div class="tile">
+      ${badgeHtml({ tier: 'common', glyph: 'book', locked: true, progress: 64 })}
+      <div class="name">Сотня</div>
+      <div class="sub">64 / 100</div>
+    </div>
+    <div class="tile">
+      ${badgeHtml({ tier: 'rare', glyph: 'mountain', locked: true, progress: 36, progressTier: 'rare' })}
+      <div class="name">Мастер сложного</div>
+      <div class="sub">18 / 50</div>
+    </div>
+    <div class="tile">
+      ${badgeHtml({ tier: 'epic', glyph: 'target', locked: true, progress: 60, progressTier: 'epic' })}
+      <div class="name">Без промахов</div>
+      <div class="sub">60 / 100</div>
+    </div>
+    <div class="tile">
+      ${badgeHtml({ tier: 'epic', glyph: 'target', secret: true })}
+      <div class="name">Секрет</div>
+      <div class="sub">«Одна неделя, ни одной ошибки»</div>
+    </div>
+    <div class="tile">
+      ${badgeHtml({ tier: 'epic', glyph: 'target', secret: true, locked: true })}
+      <div class="name">Секрет</div>
+      <div class="sub">ещё не открыто</div>
+    </div>
+  `;
+
+  // --- Размеры ---
+  document.getElementById('sizes').innerHTML = `
+    <div style="display:flex;align-items:center;gap:14px;">
+      ${badgeHtml({ tier: 'epic', glyph: 'flame', size: 'xs' })}
+      ${badgeHtml({ tier: 'rare', glyph: 'target', size: 'xs' })}
+      ${badgeHtml({ tier: 'common', glyph: 'mountain', size: 'xs' })}
+      ${badgeHtml({ tier: 'common', glyph: 'book', size: 'xs', locked: true })}
+      <span style="color:var(--muted);font-size:12px;">26 px</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px;">
+      ${badgeHtml({ tier: 'epic', glyph: 'flame', size: 'sm' })}
+      ${badgeHtml({ tier: 'rare', glyph: 'target', size: 'sm' })}
+      ${badgeHtml({ tier: 'legend', glyph: 'globe', size: 'sm' })}
+      <span style="color:var(--muted);font-size:12px;">40 px</span>
+    </div>
+  `;
+
+  // --- Тост ---
+  document.getElementById('toast').innerHTML = `
+    ${badgeHtml({ tier: 'epic', glyph: 'flame', size: 'sm' })}
+    <div>
+      <div class="t-title">Новое достижение: Двадцать подряд</div>
+      <div class="t-sub">20 правильных ответов подряд</div>
+    </div>
+    <div class="t-pts">+35 очков</div>
+  `;
+</script>
+</body>
+</html>

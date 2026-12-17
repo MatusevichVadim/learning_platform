@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaskGym — макет: профиль и вкладка «Достижения»</title>
+<style>
+  :root {
+    --bg: #0e1422;
+    --card: #151c2c;
+    --card2: #1a2338;
+    --text: #e6edf3;
+    --muted: #a9b1bb;
+    --border: #243049;
+    --green: #3dd179;
+    --common: #8fa3bf;
+    --rare: #4aa3ff;
+    --epic: #b06cff;
+    --legend: #ffb734;
+    --danger: #ff7a7a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 32px clamp(16px, 3vw, 44px) 64px;
+    color: var(--text);
+    font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background:
+      radial-gradient(900px 500px at 10% -10%, rgba(61, 209, 121, .10), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(176, 108, 255, .10), transparent 55%),
+      linear-gradient(135deg, #0a0e1a 0%, #1a1f3a 50%, #0d1117 100%);
+    min-height: 100vh;
+  }
+  h1 { margin: 0 0 6px; font-size: 26px; }
+  .page-lead { color: var(--muted); margin: 0 0 26px; max-width: 980px; line-height: 1.5; }
+  .page-lead code { color: #c7d6ee; }
+  .mock-label { font-size: 13px; color: var(--muted); margin: 26px 0 10px; text-transform: uppercase; letter-spacing: .08em; }
+
+  /* ===== рамка «экрана» приложения ===== */
+  .app-screen {
+    max-width: 1120px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    background:
+      radial-gradient(600px 320px at 12% 0%, rgba(61, 209, 121, .08), transparent 60%),
+      #0b111e;
+    box-shadow: 0 30px 70px -40px rgba(0, 0, 0, .9);
+  }
+  .topbar {
+    display: flex; align-items: center; gap: 18px;
+    padding: 12px 20px;
+    background: rgba(21, 28, 44, .9);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo { font-weight: 800; letter-spacing: -.01em; }
+  .logo span { color: var(--green); }
+  .topbar .spacer { flex: 1; }
+  .navlink { color: var(--muted); font-size: 13px; padding: 6px 10px; border-radius: 8px; }
+  .navlink.active { color: var(--text); background: #202b45; }
+  .avatar-me { width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg, #3dd179, #2f87e0); display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+
+  .app-body { padding: 22px 24px 28px; }
+
+  /* ===== шапка профиля ===== */
+  .profile-head {
+    display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+    padding: 18px 20px;
+    background: linear-gradient(135deg, #18233a, #131b2d);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    margin-bottom: 18px;
+  }
+  .avatar-big {
+    width: 64px; height: 64px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #4ee38f, #2f87e0 70%);
+    display: grid; place-items: center; font-size: 26px; font-weight: 800;
+    box-shadow: 0 0 0 3px #0f1628, 0 0 0 5px #3a4a6b;
+  }
+  .profile-head h2 { margin: 0; font-size: 20px; }
+  .profile-sub { color: var(--muted); font-size: 13px; margin-top: 4px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 99px; font-size: 11.5px; background: #202b45; color: #c7d6ee; border: 1px solid #2d3b5c; }
+  .head-stats { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+  .head-stat { text-align: right; padding: 6px 12px; border-radius: 12px; background: rgba(14, 20, 34, .6); border: 1px solid var(--border); }
+  .head-stat b { display: block; font-size: 18px; }
+  .head-stat span { font-size: 11px; color: var(--muted); }
+
+  .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+  .tab { padding: 10px 14px; font-size: 14px; color: var(--muted); border-bottom: 2px solid transparent; cursor: default; }
+  .tab.active { color: var(--text); border-color: var(--green); font-weight: 600; }
+  .tab .count { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: #202b45; margin-left: 6px; color: #c7d6ee; }
+
+  /* ===== обзор профиля ===== */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .stat-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px 16px;
+  }
+  .stat-card .label { color: var(--muted); font-size: 12px; }
+  .stat-card .value { font-size: 24px; font-weight: 800; margin-top: 4px; }
+  .stat-card .value small { font-size: 13px; font-weight: 600; color: var(--legend); }
+  .stat-card .sub { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
+
+  .panel {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 18px 20px; margin-bottom: 18px;
+  }
+  .panel-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .panel-head h3 { margin: 0; font-size: 16px; }
+  .panel-head .sub { color: var(--muted); font-size: 12.5px; }
+  .link-btn {
+    margin-left: auto; padding: 8px 14px; border-radius: 10px;
+    background: rgba(61, 209, 121, .14); color: #8ff0b6; border: 1px solid rgba(61, 209, 121, .35);
+    font-size: 13px; font-weight: 600;
+  }
+
+  .earned-strip { display: flex; gap: 18px; flex-wrap: wrap; }
+  .earned-strip .item { width: 92px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .earned-strip .item .nm { font-size: 11.5px; line-height: 1.25; color: #dbe5f3; }
+  .earned-strip .item .dt { font-size: 10.5px; color: var(--muted); }
+  .more-chip {
+    display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%;
+    border: 1px dashed #4a5a7a; color: var(--muted); font-size: 12px; text-align: center; line-height: 1.2;
+  }
+
+  /* ===== бейдж ===== */
+  .badge {
+    --tier: var(--common);
+    position: relative;
+    width: 56px;
+    height: 56px;
+    color: var(--tier);
+    flex: 0 0 auto;
+    filter: drop-shadow(0 0 6px color-mix(in srgb, var(--tier) 42%, transparent));
+  }
+  .badge.lg { width: 64px; height: 64px; }
+  .badge.sm { width: 40px; height: 40px; }
+  .badge.xs { width: 26px; height: 26px; filter: none; }
+  .badge svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .badge .glyph { position: absolute; inset: 0; display: grid; place-items: center; }
+  .badge .glyph svg { width: 46%; height: 46%; stroke: var(--tier); fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .badge .mark { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; font-size: 23px; color: var(--tier); }
+  .badge.sm .mark { font-size: 15px; }
+  .badge.xs .mark { font-size: 11px; }
+  .badge.locked { filter: grayscale(1) brightness(.85); opacity: .55; }
+  .tier-common { --tier: var(--common); }
+  .tier-rare { --tier: var(--rare); }
+  .tier-epic { --tier: var(--epic); }
+  .tier-legend { --tier: var(--legend); }
+
+  /* ===== виджет серии ===== */
+  .streak-panel {
+    background: linear-gradient(135deg, rgba(255, 183, 52, .10), rgba(176, 108, 255, .08) 55%, transparent);
+    border: 1px solid #3a3a5c;
+  }
+  .streak-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+  .streak-current { font-size: 32px; font-weight: 800; color: var(--legend); line-height: 1; }
+  .streak-title { font-weight: 700; }
+  .streak-sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .streak-track { display: flex; align-items: flex-start; gap: 0; overflow-x: auto; padding-bottom: 4px; }
+  .ms { flex: 1; min-width: 78px; text-align: center; position: relative; padding-top: 4px; }
+  .ms::before { content: ''; position: absolute; top: 16px; left: 0; right: 0; height: 2px; background: #2b3754; }
+  .ms:first-child::before { left: 50%; }
+  .ms:last-child::before { right: 50%; }
+  .ms .dot {
+    position: relative; z-index: 1; width: 26px; height: 26px; margin: 0 auto 6px; border-radius: 50%;
+    display: grid; place-items: center; font-size: 11px; font-weight: 800;
+    background: #1a2338; border: 2px solid #3a4a6b; color: var(--muted);
+  }
+  .ms.done .dot { background: rgba(61, 209, 121, .18); border-color: var(--green); color: #8ff0b6; }
+  .ms.next .dot { background: rgba(255, 183, 52, .16); border-color: var(--legend); color: var(--legend); box-shadow: 0 0 14px -3px var(--legend); }
+  .ms .lbl { font-size: 11px; color: var(--muted); }
+  .ms .stars { font-size: 10.5px; color: var(--legend); margin-top: 2px; font-weight: 700; }
+  .ms.done .lbl { color: #cfe0f5; }
+  .streak-hint { margin-top: 12px; font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .streak-hint b { color: #ffd88a; font-weight: 600; }
+
+  /* ===== фильтры ===== */
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+  .filter {
+    padding: 7px 13px; border-radius: 99px; font-size: 13px; color: var(--muted);
+    border: 1px solid var(--border); background: rgba(21, 28, 44, .7);
+  }
+  .filter.active { color: #0c1322; background: var(--green); border-color: var(--green); font-weight: 700; }
+  .filter .n { opacity: .7; margin-left: 4px; font-size: 11.5px; }
+
+  .summary-bar {
+    display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+    padding: 14px 18px; border-radius: 14px; background: var(--card); border: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .summary-bar .big { font-size: 22px; font-weight: 800; }
+  .summary-bar .big small { font-size: 13px; color: var(--muted); font-weight: 500; }
+  .summary-bar .stars { color: var(--legend); font-weight: 800; font-size: 15px; }
+  .summary-bar .muted { color: var(--muted); font-size: 12.5px; }
+  .summary-bar .bar { flex: 1; min-width: 160px; height: 8px; border-radius: 99px; background: #243049; overflow: hidden; }
+  .summary-bar .bar i { display: block; height: 100%; width: 14%; border-radius: inherit; background: linear-gradient(90deg, #3dd179, #7ee7a5); }
+
+  /* ===== группы и карточки ===== */
+  .group { margin-bottom: 24px; }
+  .group-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+  .group-head h3 { margin: 0; font-size: 15px; }
+  .group-head .g-note { color: var(--muted); font-size: 12px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 12px; }
+
+  .ach-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 8px;
+    position: relative;
+  }
+  .ach-card .top { display: flex; gap: 11px; align-items: flex-start; }
+  .ach-card .title-wrap { flex: 1; min-width: 0; }
+  .ach-card h4 { margin: 0; font-size: 14px; line-height: 1.25; }
+  .ach-card .meta { color: var(--muted); font-size: 11px; margin-top: 3px; }
+  .ach-card .star-val { font-size: 12px; font-weight: 800; color: var(--legend); white-space: nowrap; }
+  .ach-card .desc { color: #c3cfdd; font-size: 12px; line-height: 1.4; flex: 1; }
+  .ach-card .foot { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ach-card .foot.earned { color: #8ff0b6; }
+  .ach-card.locked { opacity: .92; }
+  .ach-card.locked h4 { color: #b9c4d4; }
+  .ach-card.missed { border-color: rgba(255, 122, 122, .32); background: rgba(36, 22, 28, .55); }
+  .ach-card.missed .foot { color: #ff9d9d; }
+  .ach-card.secret { border-style: dashed; }
+
+  .progress { height: 6px; border-radius: 99px; background: #243049; overflow: hidden; }
+  .progress i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #3dd179, #7ee7a5); }
+  .progress.rare i { background: linear-gradient(90deg, #2f87e0, #7cc0ff); }
+  .progress.epic i { background: linear-gradient(90deg, #8b4fe0, #c79bff); }
+  .progress.legend i { background: linear-gradient(90deg, #e0961f, #ffcf6b); }
+  .prog-row { display: flex; align-items: center; gap: 8px; }
+  .prog-row .progress { flex: 1; }
+  .prog-row .nums { font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+  .tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 99px;
+    border: 1px solid #3a4a6b; color: #c7d6ee; background: #1a2338;
+  }
+  .tag.trial { border-color: rgba(255, 183, 52, .45); color: #ffcf6b; background: rgba(255, 183, 52, .08); }
+  .tag.missed { border-color: rgba(255, 122, 122, .45); color: #ff9d9d; background: rgba(255, 122, 122, .08); }
+  .tag.earned { border-color: rgba(61, 209, 121, .4); color: #8ff0b6; background: rgba(61, 209, 121, .08); }
+
+  /* ===== тост и фрагмент урока ===== */
+  .lesson-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; align-items: start; }
+  .lesson-panel { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; }
+  .lesson-panel h3 { margin: 0 0 10px; font-size: 15px; }
+  .lesson-q { background: rgba(14, 20, 34, .7); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; font-size: 13px; color: #c7d6ee; }
+  .streak-chip {
+    display: inline-flex; align-items: center; gap: 8px; margin-top: 12px;
+    padding: 7px 12px; border-radius: 99px; font-size: 13px;
+    background: rgba(255, 183, 52, .10); border: 1px solid rgba(255, 183, 52, .4); color: #ffd88a;
+  }
+  .streak-chip b { color: var(--legend); }
+  .toast-demo {
+    display: flex; align-items: center; gap: 12px; padding: 14px 16px 14px 14px;
+    border-radius: 14px; background: linear-gradient(135deg, #1b2740, #141d31);
+    border: 1px solid #b06cff66; box-shadow: 0 14px 34px -16px rgba(176, 108, 255, .6);
+  }
+  .toast-demo .t-title { font-weight: 700; font-size: 14px; }
+  .toast-demo .t-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .toast-demo .t-pts { margin-left: 8px; font-weight: 800; color: var(--legend); white-space: nowrap; font-size: 14px; }
+  .toast-demo.second { margin-top: 12px; border-color: #ffb73455; box-shadow: 0 14px 34px -16px rgba(255, 183, 52, .45); }
+  .note-line { color: var(--muted); font-size: 12px; margin-top: 12px; line-height: 1.45; }
+  .legend-row { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+
+  @media (max-width: 860px) {
+    .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lesson-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="badgeBg" cx="38%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#263352"/>
+      <stop offset="55%" stop-color="#18213a"/>
+      <stop offset="100%" stop-color="#0f1628"/>
+    </radialGradient>
+  </defs>
+</svg>
+
+<h1>Макет: достижения в профиле ученика</h1>
+<p class="page-lead">
+  Слева — как выглядят <b>полученные достижения на странице пользователя</b> (вкладка «Обзор»).
+  Ниже — <b>вкладка «Достижения»</b>: видимая серия, звёзды за ачивы, фильтры, категории,
+  состояния «в процессе», «упущено» и «секрет». Иконки — выбранный вариант B/D (SVG-глиф в рамке тира).
+</p>
+
+<!-- ================= ЭКРАН 1: ОБЗОР ПРОФИЛЯ ================= -->
+<div class="mock-label">Страница ученика → вкладка «Обзор» (полученные достижения видны сразу)</div>
+<div class="app-screen">
+  <div class="topbar">
+    <div class="logo">Task<span>Gym</span></div>
+    <div class="navlink">Уроки</div>
+    <div class="navlink active">Профиль</div>
+    <div class="navlink">Рейтинг</div>
+    <div class="spacer"></div>
+    <div class="avatar-me">А</div>
+  </div>
+  <div class="app-body">
+    <div class="profile-head">
+      <div class="avatar-big">А</div>
+      <div>
+        <h2>Аня Петрова</h2>
+        <div class="profile-sub">
+          <span class="chip">7 класс</span>
+          <span class="chip">Python</span>
+          <span class="chip">C#</span>
+        </div>
+      </div>
+      <div class="head-stats">
+        <div class="head-stat"><b>240 ★</b><span>рейтинг</span></div>
+        <div class="head-stat"><b>64</b><span>задач решено</span></div>
+        <div class="head-stat"><b>73%</b><span>с первой попытки</span></div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active">Обзор</div>
+      <div class="tab">Достижения <span class="count">12</span></div>
+      <div class="tab">Решения</div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="label">Рейтинг</div>
+        <div class="value">240 ★</div>
+        <div class="sub">включая <span style="color: var(--legend);">+145 ★</span> за достижения</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Серия подряд</div>
+        <div class="value">7 <small>сейчас</small></div>
+        <div class="sub">лучшая серия: 20 подряд</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">С первой попытки</div>
+        <div class="value">47 / 64</div>
+        <div class="sub">73% — уровень «Точность 3/5»</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Ритм</div>
+        <div class="value">4 недели</div>
+        <div class="sub">серия занятий подряд</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h3>Полученные достижения</h3>
+        <span class="sub">12 из 84 · +145 ★ к рейтингу</span>
+        <span class="link-btn">Все достижения →</span>
+      </div>
+      <div class="earned-strip" id="earnedStrip"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ЭКРАН 2: ВКЛАДКА ДОСТИЖЕНИЯ ================= -->
+<div class="mock-label">Страница ученика → вкладка «Достижения»</div>
+<div class="app-screen">
+  <div class="topbar">
+    <div class="logo">Task<span>Gym</span></div>
+    <div class="navlink">Уроки</div>
+    <div class="navlink active">Профиль</div>
+    <div class="navlink">Рейтинг</div>
+    <div class="spacer"></div>
+    <div class="avatar-me">А</div>
+  </div>
+  <div class="app-body">
+    <div class="tabs">
+      <div class="tab">Обзор</div>
+      <div class="tab active">Достижения <span class="count">12</span></div>
+      <div class="tab">Решения</div>
+    </div>
+
+    <div class="summary-bar">
+      <div>
+        <div class="big">12 <small>из 84</small></div>
+        <div class="muted">достижений получено</div>
+      </div>
+      <div>
+        <div class="stars">+145 ★</div>
+        <div class="muted">к рейтингу от достижений</div>
+      </div>
+      <div class="bar"><i></i></div>
+      <div class="muted">Каждое достижение выдаётся один раз и навсегда остаётся с тобой.</div>
+    </div>
+
+    <div class="panel streak-panel">
+      <div class="streak-top">
+        <div class="streak-current">7</div>
+        <div>
+          <div class="streak-title">правильных ответов подряд</div>
+          <div class="streak-sub">Следующая награда: «Десять подряд» · +10 ★ к рейтингу · осталось 3</div>
+        </div>
+      </div>
+      <div class="streak-track" id="streakTrack"></div>
+      <div class="streak-hint">
+        Серия растёт с каждым правильным ответом. <b>Ошибка обнуляет текущую серию</b>, но
+        полученные достижения не отбираются. Повторно получить звёзды за ту же награду нельзя —
+        дальше открываются только новые рубежи: 25, 30, 50, 100 подряд.
+      </div>
+    </div>
+
+    <div class="filters" id="filters"></div>
+
+    <div id="groups"></div>
+
+    <div class="legend-row">
+      <span><span class="swatch" style="background: var(--common)"></span>обычное</span>
+      <span><span class="swatch" style="background: var(--rare)"></span>редкое</span>
+      <span><span class="swatch" style="background: var(--epic)"></span>эпическое</span>
+      <span><span class="swatch" style="background: var(--legend)"></span>особое</span>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ЭКРАН 3: НА УРОКЕ И ТОСТЫ ================= -->
+<div class="mock-label">Ученик на уроке: серия и тосты о новых достижениях</div>
+<div class="app-screen">
+  <div class="app-body" style="padding-top: 20px;">
+    <div class="lesson-grid">
+      <div class="lesson-panel">
+        <h3>Урок · Строки и срезы</h3>
+        <div class="lesson-q">Задача 4 из 8 · Напиши функцию, которая переворачивает строку.</div>
+        <div class="streak-chip">🔥 Серия: <b>8 подряд</b> · до «Десять подряд» осталось 2 · +10 ★</div>
+        <div class="note-line">
+          Виджет всегда виден на уроке: ребёнок понимает, сколько осталось до следующего
+          достижения и что ошибка обнулит текущую серию (уже полученные ачивы останутся).
+        </div>
+      </div>
+      <div>
+        <div class="toast-demo">
+          <div id="toastBadge"></div>
+          <div>
+            <div class="t-title">Новое достижение: Десять подряд</div>
+            <div class="t-sub">10 правильных ответов подряд</div>
+          </div>
+          <div class="t-pts">+10 ★</div>
+        </div>
+        <div class="toast-demo second">
+          <div id="toastBadge2"></div>
+          <div>
+            <div class="t-title">Новое достижение: Чистый старт</div>
+            <div class="t-sub">Испытание пройдено без единой ошибки</div>
+          </div>
+          <div class="t-pts">+20 ★</div>
+        </div>
+        <div class="note-line">
+          Звёзды из тоста уже входят в рейтинг — та же цифра видна в профиле, админке и кабинете учителя.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const GLYPHS = {
+    flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+    target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+    mountain: '<path d="m8 3 4 8 5-5 5 15H2L8 3z"/>',
+    calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    book: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+    globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+    crown: '<path d="m2 18 2-11 5 5 3-7 3 7 5-5 2 11z"/><path d="M4 21h16"/>',
+    code: '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/><path d="m14.5 4-5 16"/>',
+    medal: '<circle cx="12" cy="15" r="6"/><path d="M8.2 2h7.6l-2 7h-3.6z"/><path d="m12 12.5.9 1.8 2 .3-1.4 1.4.3 2-1.8-1-1.8 1 .3-2-1.4-1.4 2-.3z"/>',
+    star: '<polygon points="12 2 15 9 22 9.3 16.5 13.9 18.4 21 12 17 5.6 21 7.5 13.9 2 9.3 9 9"/>',
+  };
+
+  function starPoints(cx, cy, n, rOuter, rInner, rotDeg = 0) {
+    const pts = [];
+    for (let i = 0; i < n * 2; i++) {
+      const r = i % 2 === 0 ? rOuter : rInner;
+      const a = ((rotDeg + i * 180 / n) - 90) * Math.PI / 180;
+      pts.push((cx + r * Math.cos(a)).toFixed(2) + ',' + (cy + r * Math.sin(a)).toFixed(2));
+    }
+    return pts.join(' ');
+  }
+
+  const FRAMES = {
+    common: `
+      <circle cx="32" cy="32" r="28.5" fill="url(#badgeBg)" stroke="currentColor" stroke-width="2"/>
+      <circle cx="32" cy="32" r="24" fill="none" stroke="currentColor" stroke-opacity=".32" stroke-width="1"/>
+    `,
+    rare: `
+      <circle cx="32" cy="32" r="28.5" fill="url(#badgeBg)" stroke="currentColor" stroke-width="2.4"/>
+      <circle cx="32" cy="32" r="23.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="1.5 3.6" stroke-linecap="round" opacity=".85"/>
+      <path d="M32 0.5l2.6 4.6L32 9.7l-2.6-4.6z" fill="currentColor"/>
+      <path d="M32 54.3l2.6 4.6-2.6 4.6-2.6-4.6z" fill="currentColor" opacity=".7"/>
+    `,
+    epic: `
+      <polygon points="58.79,43.10 43.10,58.79 20.90,58.79 5.21,43.10 5.21,20.90 20.90,5.21 43.10,5.21 58.79,20.90"
+               fill="url(#badgeBg)" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+      <polygon points="53.25,40.80 40.80,53.25 23.20,53.25 10.75,40.80 10.75,23.20 23.20,10.75 40.80,10.75 53.25,23.20"
+               fill="none" stroke="currentColor" stroke-width="1.3" opacity=".55" stroke-linejoin="round"/>
+      <path d="M32 0.8l3 4.6-3 4.6-3-4.6z" fill="currentColor"/>
+    `,
+    legend: `
+      <polygon points="M22 53l-5 10 7.5-2 4.5 4 4-11z" fill="currentColor" opacity=".85"/>
+      <polygon points="M42 53l5 10-7.5-2-4.5 4-4-11z" fill="currentColor" opacity=".85"/>
+      <polygon points="${starPoints(32, 31, 12, 31, 25, 0)}" fill="currentColor" opacity=".92"/>
+      <circle cx="32" cy="31" r="23.5" fill="url(#badgeBg)" stroke="currentColor" stroke-width="2"/>
+      <circle cx="32" cy="31" r="19" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".55"/>
+    `,
+  };
+
+  function badge({ tier = 'common', glyph, locked = false, secret = false, size = '' }) {
+    const mark = secret ? (locked ? '🔒' : '?') : '';
+    const glyphHtml = secret ? '' : `<div class="glyph"><svg viewBox="0 0 24 24">${GLYPHS[glyph]}</svg></div>`;
+    return `<div class="badge tier-${tier}${size ? ' ' + size : ''}${locked ? ' locked' : ''}">
+      <svg viewBox="0 0 64 64">${FRAMES[tier]}</svg>${glyphHtml}${mark ? `<div class="mark">${mark}</div>` : ''}
+    </div>`;
+  }
+
+  const TIER_LABEL = { common: 'обычное', rare: 'редкое', epic: 'эпическое', legend: 'особое' };
+
+  function card({ tier, glyph, name, desc, stars, state = 'earned', progress = null, meta, foot, tag = null, locked = false }) {
+    const isEarned = state === 'earned';
+    const isMissed = state === 'missed';
+    const isSecret = state === 'secret';
+    const badgeLocked = isSecret ? !!locked : !isEarned;
+    const cls = ['ach-card'];
+    if (!isEarned) cls.push('locked');
+    if (isMissed) cls.push('missed');
+    if (isSecret) cls.push('secret');
+    let footHtml = '';
+    if (isEarned) {
+      footHtml = `<div class="foot earned">✓ ${foot || 'Получено 12 декабря'}</div>`;
+    } else if (isMissed) {
+      footHtml = `<div class="foot">✕ ${foot || 'Упущено: была ошибка'}</div>`;
+    } else if (isSecret) {
+      footHtml = `<div class="foot">${foot || 'Секретное достижение'}</div>`;
+    } else if (progress) {
+      const tCls = tier === 'common' ? '' : tier;
+      footHtml = `<div class="prog-row">
+          <div class="progress ${tCls}"><i style="width:${progress.pct}%"></i></div>
+          <span class="nums">${progress.current} / ${progress.target}</span>
+        </div>`;
+    } else {
+      footHtml = `<div class="foot">${foot || ''}</div>`;
+    }
+    const tagHtml = tag ? `<span class="tag ${tag.cls || ''}">${tag.text}</span>` : '';
+    const starsHtml = tier === 'legend' ? `<span class="star-val" style="color:var(--legend);">+${stars} ★</span>`
+      : `<span class="star-val">+${stars} ★</span>`;
+    return `<article class="${cls.join(' ')}">
+      <div class="top">
+        ${badge({ tier, glyph, locked: badgeLocked, secret: isSecret, size: 'lg' })}
+        <div class="title-wrap">
+          <h4>${name}</h4>
+          <div class="meta">${meta || TIER_LABEL[tier]} ${tagHtml ? '· ' + tagHtml : ''}</div>
+        </div>
+        ${isSecret && !isEarned ? '' : starsHtml}
+      </div>
+      <div class="desc">${desc}</div>
+      ${footHtml}
+    </article>`;
+  }
+
+  /* ===== полученные на обзоре ===== */
+  const earnedShowcase = [
+    ['epic', 'flame', 'Двадцать подряд', '12 дек'],
+    ['common', 'target', 'Меткий', '8 дек'],
+    ['common', 'book', 'Полсотни', '5 дек'],
+    ['rare', 'calendar', 'Месяц в ритме', '1 дек'],
+    ['common', 'code', 'И квиз, и код', '24 ноя'],
+    ['common', 'globe', 'Первая программа: Python', '10 сен'],
+  ];
+  document.getElementById('earnedStrip').innerHTML =
+    earnedShowcase.map(([tier, glyph, nm, dt]) => `
+      <div class="item">
+        ${badge({ tier, glyph, size: 'lg' })}
+        <div class="nm">${nm}</div>
+        <div class="dt">${dt}</div>
+      </div>
+    `).join('') + `<div class="item"><div class="more-chip">+6<br>ещё</div></div>`;
+
+  /* ===== шкала серии ===== */
+  const milestones = [
+    [5, 5, true], [10, 10, false], [15, 15, false], [20, 20, true],
+    [25, 25, false], [30, 30, false], [50, 60, false], [100, 120, false],
+  ];
+  // для макета: 5 и 20 уже получены; следующая цель — 10
+  document.getElementById('streakTrack').innerHTML = milestones.map(([n, stars, done], i) => {
+    const next = n === 10;
+    return `<div class="ms ${done ? 'done' : ''} ${next ? 'next' : ''}">
+      <div class="dot">${done ? '✓' : n}</div>
+      <div class="lbl">${done ? n + ' подряд' : next ? 'цель: ' + n : n}</div>
+      <div class="stars">+${stars} ★</div>
+    </div>`;
+  }).join('');
+
+  /* ===== фильтры ===== */
+  document.getElementById('filters').innerHTML = `
+    <span class="filter active">Все <span class="n">84</span></span>
+    <span class="filter">Полученные <span class="n">12</span></span>
+    <span class="filter">В процессе <span class="n">49</span></span>
+    <span class="filter">Испытания <span class="n">30</span></span>
+    <span class="filter">Секретные <span class="n">4</span></span>
+  `;
+
+  /* ===== группы ===== */
+  const groups = [
+    {
+      title: 'Серия подряд',
+      note: 'каждая награда — один раз; ошибка обнуляет серию, но не отбирает полученное',
+      cards: [
+        card({ tier: 'common', glyph: 'flame', name: 'Пять подряд', desc: '5 правильных ответов подряд', stars: 5, meta: 'обычное · серия', foot: 'Получено 8 декабря' }),
+        card({ tier: 'rare', glyph: 'flame', name: 'Десять подряд', desc: '10 правильных ответов подряд', stars: 10, state: 'progress', progress: { current: 7, target: 10, pct: 70 }, meta: 'редкое · серия', tag: { text: 'следующая цель', cls: 'trial' } }),
+        card({ tier: 'rare', glyph: 'flame', name: 'Двадцать подряд', desc: '20 правильных ответов подряд', stars: 20, meta: 'редкое · серия', foot: 'Получено 12 декабря' }),
+        card({ tier: 'legend', glyph: 'flame', name: 'Сотня подряд', desc: '100 правильных ответов подряд — без единой ошибки на пути', stars: 120, state: 'progress', progress: { current: 14, target: 100, pct: 14 }, meta: 'особое · серия', tag: { text: 'очень сложно', cls: 'trial' } }),
+      ],
+    },
+    {
+      title: 'Испытания без права на ошибку',
+      note: 'если ошибка уже была — эти достижения нельзя получить; они остаются как память о попытке',
+      cards: [
+        card({ tier: 'rare', glyph: 'shield', name: 'Чистый старт', desc: 'Первые 10 решённых задач — все с первой попытки', stars: 20, meta: 'редкое · испытание', foot: 'Получено 10 сентября' }),
+        card({ tier: 'legend', glyph: 'shield', name: 'Безупречный полтинник', desc: 'Первые 50 решённых задач — все с первой попытки', stars: 80, state: 'progress', progress: { current: 18, target: 50, pct: 36 }, meta: 'особое · испытание', tag: { text: 'без права на ошибку', cls: 'trial' } }),
+        card({ tier: 'epic', glyph: 'medal', name: 'Без единой ошибки · 25', desc: '25 решённых задач и ни одной неверной отправки за всё время', stars: 50, state: 'missed', meta: 'эпическое · испытание', tag: { text: 'упущено', cls: 'missed' }, foot: 'Была ошибка 3 декабря — испытание закрыто' }),
+        card({ tier: 'legend', glyph: 'crown', name: 'Абсолютная точность', desc: '50 решённых задач и ни одной неверной отправки за всё время', stars: 150, state: 'missed', meta: 'особое · испытание', tag: { text: 'упущено', cls: 'missed' }, foot: 'Упущено: ошибка в истории решений' }),
+        card({ tier: 'rare', glyph: 'code', name: 'Урок без ошибок: Срезы', desc: 'Все 15 задач урока «Срезы» решены с первой попытки', stars: 10, state: 'progress', progress: { current: 10, target: 15, pct: 67 }, meta: 'редкое · урок', tag: { text: 'без права на ошибку', cls: 'trial' } }),
+      ],
+    },
+    {
+      title: 'Точность и сложность',
+      note: 'прогресс виден всегда — понятно, что делать дальше',
+      cards: [
+        card({ tier: 'rare', glyph: 'target', name: 'Снайпер', desc: '50 задач, решённых с первой попытки', stars: 20, state: 'progress', progress: { current: 47, target: 50, pct: 94 }, meta: 'редкое · точность' }),
+        card({ tier: 'legend', glyph: 'target', name: 'Виртуоз', desc: 'Доля решений с первой попытки ≥ 90% при 50+ решённых', stars: 45, state: 'progress', progress: { current: 73, target: 90, pct: 81 }, meta: 'особое · точность' }),
+        card({ tier: 'epic', glyph: 'mountain', name: 'Мастер сложного', desc: '50 задач сложности 3 и выше', stars: 45, state: 'progress', progress: { current: 31, target: 50, pct: 62 }, meta: 'эпическое · сложность' }),
+        card({ tier: 'rare', glyph: 'mountain', name: 'Пятый уровень', desc: 'Решить задачу максимальной сложности (5)', stars: 15, state: 'progress', progress: { current: 0, target: 1, pct: 0 }, meta: 'редкое · сложность' }),
+      ],
+    },
+    {
+      title: 'Ритм и языки',
+      note: 'занятия раз в неделю: серия не сгорает от пропуска, но недели подряд дают награду',
+      cards: [
+        card({ tier: 'rare', glyph: 'calendar', name: 'Месяц в ритме', desc: 'Задачи в 4 неделях подряд', stars: 20, meta: 'редкое · ритм', foot: 'Получено 1 декабря' }),
+        card({ tier: 'epic', glyph: 'calendar', name: 'Два месяца', desc: '8 недель подряд с решёнными задачами', stars: 40, state: 'progress', progress: { current: 4, target: 8, pct: 50 }, meta: 'эпическое · ритм' }),
+        card({ tier: 'common', glyph: 'globe', name: 'Первая программа: Python', desc: 'Решить первую задачу на Python', stars: 5, meta: 'обычное · язык', foot: 'Получено 10 сентября' }),
+        card({ tier: 'rare', glyph: 'globe', name: 'Два языка', desc: 'Решённые задачи на двух языках', stars: 35, meta: 'редкое · язык', foot: 'Получено 20 ноября' }),
+      ],
+    },
+    {
+      title: 'Секретные',
+      note: 'до получения видно только «?» и тёплый намёк',
+      cards: [
+        card({ tier: 'rare', glyph: 'star', name: 'Секрет', desc: '«Ты снова здесь — и это здорово»', stars: 15, state: 'secret', foot: 'Секретное достижение' }),
+        card({ tier: 'rare', glyph: 'star', name: 'Секрет', desc: '«Одна неделя, ни одной ошибки»', stars: 25, state: 'secret', locked: true, foot: 'Ещё не открыто' }),
+        card({ tier: 'epic', glyph: 'star', name: 'Идеальное занятие', desc: 'За неделю решить 5+ задач и все — с первой попытки', stars: 25, meta: 'редкое · секретное', foot: 'Получено 24 ноября' }),
+      ],
+    },
+  ];
+
+  document.getElementById('groups').innerHTML = groups.map(g => `
+    <section class="group">
+      <div class="group-head"><h3>${g.title}</h3><span class="g-note">${g.note}</span></div>
+      <div class="cards">${g.cards.join('')}</div>
+    </section>
+  `).join('');
+
+  /* ===== тосты ===== */
+  document.getElementById('toastBadge').innerHTML = badge({ tier: 'rare', glyph: 'flame', size: 'sm' });
+  document.getElementById('toastBadge2').innerHTML = badge({ tier: 'epic', glyph: 'shield', size: 'sm' });
+</script>
+</body>
+</html>

@@ -116,13 +116,29 @@ class SubmissionOut(BaseModel):
     result: Optional[Union[str, dict]] = None
     created_at: datetime
     failed_test_index: Optional[int] = None
+    # Длина текущей серии решений подряд без ошибок (pending — пауза).
+    streak: int = 0
+    best_streak: int = 0
+    # Следующая цель серии: {code, streak, name, stars, remaining}.
+    next_streak: Optional[dict] = None
+    # Насколько изменился рейтинг именно из-за этой отправки.
+    rating_delta: int = 0
+    # Новые достижения, выданные этим действием.
+    achievements_unlocked: List[dict] = Field(default_factory=list)
+    # Рейтинг ученика после отправки (с учётом ручного бонуса).
+    rating: int = 0
     model_config = ConfigDict(from_attributes=True)
 
 
 class ProfileSummary(BaseModel):
     total_solved: int
     total_submissions: int
-    success_rate: float
+    # Доля задач, решённых с первой попытки (из уже проверенных).
+    first_try_rate: float
+    sessions_count: int
+    streak_weeks: int
+    lessons_started: int
+    lessons_total: int
     languages_progress: dict[str, dict]
 
 

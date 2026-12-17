@@ -11,12 +11,39 @@ from sqlalchemy.orm import Session
 from ..access import ensure_language_access, ensure_lesson_access, get_user_language_ids, visible_lessons_condition
 from ..models import Language, Lesson, Task, Submission, User
 from ..checker import run_python_tests, run_python_tests_async
-from ..rating import recompute_user_rating, effective_rating
+from ..rating import apply_rating, compute_rating, effective_rating
 from ..schemas import UserOut, LessonOut, TaskOut, SubmitQuiz, SubmitCode, SubmissionOut
 from ..deps import get_current_user, get_db
 
 
 router = APIRouter(tags=["public"])
+
+
+def submission_feedback(submission: Submission, computation, user: User, result) -> dict:
+    """Ответ на отправку: поля попытки + изменение рейтинга/серии/достижений.
+
+    Всё берётся из одного пересчёта ``apply_rating``, который записал
+    ``user.rating``, поэтому тост ученика не расходится с профилем.
+    """
+    return {
+        "id": submission.id,
+        "user_id": submission.user_id,
+        "task_id": submission.task_id,
+        "code": submission.code,
+        "answer": submission.answer,
+        "is_correct": submission.is_correct,
+        "result": result,
+        "created_at": submission.created_at,
+        "status": submission.status,
+        "streak": computation.streak,
+        "best_streak": computation.best_streak,
+        "next_streak": computation.next_streak,
+        "rating_delta": computation.rating_delta,
+        "achievements_unlocked": [
+            item.to_dict() for item in computation.achievements_unlocked
+        ],
+        "rating": effective_rating(user),
+    }
 
 
 @router.post("/enter")
@@ -212,11 +239,12 @@ def submit_quiz(task_id: int, payload: SubmitQuiz, user: User = Depends(get_curr
                 detail="Для этого задания исчерпан лимит из 3 попыток. Обновите страницу, чтобы увидеть текущий статус.",
             )
 
+    rating_before = compute_rating(db, user.id).rating
     submission = Submission(user_id=user.id, task_id=task.id, answer=payload.answer, is_correct=is_correct, result="correct" if is_correct else "incorrect")
     db.add(submission)
     db.flush()
-    recompute_user_rating(db, user.id)
-    return submission
+    computation = apply_rating(db, user.id, rating_before=rating_before)
+    return submission_feedback(submission, computation, user, submission.result)
 
 
 @router.post("/tasks/{task_id}/submit-code", response_model=SubmissionOut)
@@ -229,6 +257,7 @@ async def submit_code(task_id: int, payload: SubmitCode, user: User = Depends(ge
     # Handle empty/whitespace-only submissions: mark as incorrect immediately
     # without sending to admin review, allowing the user to try again.
     if not payload.code or not payload.code.strip():
+        rating_before = compute_rating(db, user.id).rating
         submission = Submission(
             user_id=user.id,
             task_id=task.id,
@@ -239,17 +268,8 @@ async def submit_code(task_id: int, payload: SubmitCode, user: User = Depends(ge
         )
         db.add(submission)
         db.flush()
-        recompute_user_rating(db, user.id)
-        return {
-            "id": submission.id,
-            "user_id": submission.user_id,
-            "task_id": submission.task_id,
-            "code": submission.code,
-            "is_correct": submission.is_correct,
-            "result": "Пустое решение",
-            "created_at": submission.created_at,
-            "status": submission.status,
-        }
+        computation = apply_rating(db, user.id, rating_before=rating_before)
+        return submission_feedback(submission, computation, user, "Пустое решение")
 
     # Prevent re-submission while a previous code submission is still pending
     # administrator review.
@@ -287,6 +307,7 @@ async def submit_code(task_id: int, payload: SubmitCode, user: User = Depends(ge
         stored_result = "Ожидает проверки администратором"
         response_result = {"message": "Ваше решение отправлено на проверку администратору"}
 
+    rating_before = compute_rating(db, user.id).rating
     submission = Submission(
         user_id=user.id,
         task_id=task.id,
@@ -297,18 +318,9 @@ async def submit_code(task_id: int, payload: SubmitCode, user: User = Depends(ge
     )
     db.add(submission)
     db.flush()
-    recompute_user_rating(db, user.id)
+    computation = apply_rating(db, user.id, rating_before=rating_before)
 
-    return {
-        "id": submission.id,
-        "user_id": submission.user_id,
-        "task_id": submission.task_id,
-        "code": submission.code,
-        "is_correct": submission.is_correct,
-        "result": response_result,
-        "created_at": submission.created_at,
-        "status": submission.status,
-    }
+    return submission_feedback(submission, computation, user, response_result)
 
 
 @router.get("/leaderboard")
