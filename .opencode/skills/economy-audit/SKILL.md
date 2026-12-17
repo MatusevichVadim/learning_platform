@@ -10,8 +10,8 @@ description: Аудит баланса TaskGym по SQLite (ритм занят�
 ## Запуск
 
 ```powershell
-python .opencode\skills\economy-audit\scripts\economy_report.py backend\backup0812.sqlite3 --days 84
-python .opencode\skills\economy-audit\scripts\economy_report.py backend\backup0812.sqlite3 --all
+python .opencode\skills\economy-audit\scripts\economy_report.py backend\backups\backup0812.sqlite3 --days 84
+python .opencode\skills\economy-audit\scripts\economy_report.py backend\backups\backup0812.sqlite3 --all
 python .opencode\skills\economy-audit\scripts\economy_report.py backend\backend_data.sqlite3 --days 28
 ```
 

@@ -1,6 +1,6 @@
 # Проверка баланса по бэкапу БД — 08.12.2026
 
-Источник: `backend/backup0812.sqlite3` (4.6 МБ, данные до 2026-11-30).
+Источник: `backend/backups/backup0812.sqlite3` (4.6 МБ, данные до 2026-11-30).
 Режим: только чтение. Скрипт: `.opencode/skills/economy-audit/scripts/economy_report.py`.
 
 ## 1. Формат занятий подтверждён
@@ -97,6 +97,6 @@
 ## Как воспроизвести
 
 ```powershell
-python .opencode\skills\economy-audit\scripts\economy_report.py backend\backup0812.sqlite3 --days 84
+python .opencode\skills\economy-audit\scripts\economy_report.py backend\backups\backup0812.sqlite3 --days 84
 python .opencode\skills\code-structure\scripts\structure_report.py .
 ```

@@ -12,13 +12,13 @@ dist/
 build/
 .pytest_cache/
 *.egg
-projectInfo.md
 .env
 
 # Backend
 backend_data.sqlite3
 *.sqlite3
 *.sqlite3*
+backend/backups/
 temp_passwords.txt
 
 # Frontend

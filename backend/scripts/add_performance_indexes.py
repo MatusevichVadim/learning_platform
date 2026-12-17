@@ -15,10 +15,10 @@ Safe to run multiple times: existing indexes are skipped.
 
 Usage:
     # SQLite (dev):
-    python backend/add_performance_indexes.py
+    python backend/scripts/add_performance_indexes.py
 
     # PostgreSQL (prod) - reads DATABASE_URL from backend/.env
-    python backend/add_performance_indexes.py
+    python backend/scripts/add_performance_indexes.py
 """
 
 from __future__ import annotations

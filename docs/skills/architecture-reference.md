@@ -18,8 +18,11 @@ rrrr/
 │   │       ├── admin/  (users, languages, lessons, tasks, submissions, achievements, classes, common, user_card)
 │   │       └── teacher/ (classes, content, students, submissions, common)
 │   ├── migrations/ (001_gamification.sql, 002_achievements.sql)
-│   ├── scripts/backfill_achievements.py
-│   └── backend_data.sqlite3
+│   ├── scripts/    (migrate_achievements, backfill_achievements, add_performance_indexes, db_info)
+│   ├── tests/      (verify_optimizations, verify_quiz_limit, test_language_access — на временной БД)
+│   ├── backups/    (локальные бэкапы SQLite, в git не попадают)
+│   ├── backend_data.sqlite3
+│   └── prod.sqlite3 (fallback, если DB_PATH не задан)
 ├── frontend/src/
 │   ├── main.tsx
 │   ├── api/{client,types,auth,content,profile,teacher,admin,index}.ts
@@ -27,7 +30,7 @@ rrrr/
 │   └── components/ (AchievementBadge, AchievementsTab, AchievementNotifier, ReviewToast,
 │       ProfileContent, ProfileModal, ProfileLinkButton, StreakModal, UserCardContent,
 │       UserCardModal, CardChart, LeaderboardModal, ...)
-├── docs/
+├── docs/           (индекс — docs/README.md, рейтинг — docs/rating-system.md)
 └── start.bat
 ```
 
@@ -95,7 +98,8 @@ python .opencode\skills\code-structure\scripts\structure_report.py .
 
 - `backend/.env`: `APP_SECRET_KEY`, `ADMIN_PASSWORD`, `DB_PATH`.
 - SQLite: WAL, `foreign_keys=ON`, `busy_timeout=15s`.
-- Миграция достижений: `backend/migrations/002_achievements.sql`; backfill — `python backend/scripts/backfill_achievements.py --dry-run` / `--apply`.
+- Миграция достижений: `backend/migrations/002_achievements.sql`; полный прогон — `python backend/scripts/migrate_achievements.py`; только backfill — `python backend/scripts/backfill_achievements.py --dry-run` / `--apply`.
+- Проверки backend: `python backend/tests/verify_optimizations.py`, `verify_quiz_limit.py`, `test_language_access.py` (все на временной БД). Сводка по БД: `python backend/scripts/db_info.py`.
 
 ## Куда встраивать геймификацию (план)
 
@@ -103,4 +107,4 @@ python .opencode\skills\code-structure\scripts\structure_report.py .
 
 ## Известный структурный долг
 
-См. `docs/structure-audit.md` и скил `code-structure`. Коротко: `db.py` локально импортирует `models` (можно вынести `Base` в `app/base.py`); в корне остались дубли миграций — новые только в `backend/migrations/`; следить за порогами длины файлов.
+См. `docs/structure-audit.md` и скил `code-structure`. Коротко: `db.py` локально импортирует `models` (можно вынести `Base` в `app/base.py`); старые скрипты и дубли миграций удалены (новые миграции — только в `backend/migrations/`); следить за порогами длины файлов.

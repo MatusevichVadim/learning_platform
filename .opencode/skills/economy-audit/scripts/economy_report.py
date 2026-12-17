@@ -7,8 +7,8 @@
 Поэтому доход считается за занятие (активный день), а не за день недели.
 
 Использование:
-    python economy_report.py backend/backup0812.sqlite3
-    python economy_report.py backend/backup0812.sqlite3 --days 84
+    python economy_report.py backend/backups/backup0812.sqlite3
+    python economy_report.py backend/backups/backup0812.sqlite3 --days 84
     python economy_report.py backend/backend_data.sqlite3 --all
 """
 

@@ -10,8 +10,8 @@ description: Безопасные миграции TaskGym (SQLite dev, PostgreS
 ## Где база
 
 - Dev: `backend/backend_data.sqlite3` (`DB_PATH` в `backend/.env`); fallback — `backend/prod.sqlite3`.
-- Prod: PostgreSQL (`DATABASE_URL` перекрывает `DB_PATH`).
-- Бэкапы: `backend/backup*.sqlite3` (в git не попадают).
+- Prod: SQLite-файл из `.env` или PostgreSQL (`DATABASE_URL` перекрывает `DB_PATH`).
+- Бэкапы: `backend/backups/backup*.sqlite3` (в git не попадают).
 
 ## Обязательный порядок
 

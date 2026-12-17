@@ -7,7 +7,7 @@ again on the next render. The server is now the source of truth: it counts
 incorrect submissions and rejects any further incorrect answer once the limit
 of 3 is reached. Correct answers are always accepted.
 
-Run:  python backend/verify_quiz_limit.py
+Run:  python backend/tests/verify_quiz_limit.py
 """
 from __future__ import annotations
 
@@ -16,8 +16,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-BACKEND_DIR = Path(__file__).resolve().parent
-sys.path.insert(0, str(BACKEND_DIR.parent))
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(BACKEND_DIR))
 
 _TMP_DB = Path(tempfile.gettempdir()) / "quiz_limit_verify.sqlite3"
 if _TMP_DB.exists():
@@ -102,6 +102,10 @@ def main() -> None:
         body = r.json()
         check("submission reports incorrect_attempts", body.get("incorrect_attempts") == 3,
               f"got {body}")
+
+    engine.dispose()
+    if _TMP_DB.exists():
+        _TMP_DB.unlink()
 
     print()
     if failures:

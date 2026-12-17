@@ -5,7 +5,7 @@ progress, language-cache, rating computation, async checker) against a
 throwaway SQLite database and prints the SQL query counts so the N+1
 elimination is provable.
 
-Run:  python backend/verify_optimizations.py
+Run:  python backend/tests/verify_optimizations.py
 """
 
 from __future__ import annotations
@@ -15,8 +15,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-BACKEND_DIR = Path(__file__).resolve().parent
-sys.path.insert(0, str(BACKEND_DIR.parent))
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(BACKEND_DIR))
 
 # Point at a throwaway DB before anything imports app.db.
 _TMP_DB = Path(tempfile.gettempdir()) / "perf_verify.sqlite3"

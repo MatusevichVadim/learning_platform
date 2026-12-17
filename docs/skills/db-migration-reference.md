@@ -15,11 +15,16 @@ python -c "from app.db import DATABASE_URL; print(DATABASE_URL)"
 |---|---|---|
 | Dev (по умолчанию) | `backend/backend_data.sqlite3` | `DB_PATH` в `backend/.env` |
 | Fallback в коде | `backend/prod.sqlite3` | `db.py`, если `DB_PATH` не задан |
-| Production | PostgreSQL | `DATABASE_URL` перекрывает `DB_PATH` |
-| Бэкапы | `backend/backup*.sqlite3` | в git не попадают |
+| Production | SQLite из `.env` или PostgreSQL | `DATABASE_URL` перекрывает `DB_PATH` |
+| Бэкапы | `backend/backups/*.sqlite3` | в git не попадают |
 
 ## Проверка целостности
 
+```powershell
+python backend\scripts\db_info.py
+```
+
+Или вручную:
 ```powershell
 python -c "import sqlite3; c=sqlite3.connect('backend_data.sqlite3'); print(c.execute('pragma integrity_check').fetchone()); print(c.execute('pragma foreign_key_check').fetchall())"
 ```

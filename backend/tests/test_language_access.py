@@ -1,18 +1,38 @@
-"""End-to-end regression test for student language assignments."""
+"""End-to-end regression test for student language assignments.
+
+Запускается на временной SQLite-базе, рабочую БД не затрагивает:
+    python backend/tests/test_language_access.py
+"""
 from __future__ import annotations
 
+import os
+import sys
+import tempfile
 import uuid
+from pathlib import Path
 
-from fastapi.testclient import TestClient
-from sqlalchemy import delete, insert, select
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(BACKEND_DIR))
 
-from app.auth import get_password_hash
-from app.config import ADMIN_USERNAME, ADMIN_PASSWORD
-from app.db import get_session, init_db
-from app.main import app
-from app.models import Language, Lesson, Submission, Task, User, teacher_classes
+_TMP_DB = Path(tempfile.gettempdir()) / "language_access_test.sqlite3"
+if _TMP_DB.exists():
+    _TMP_DB.unlink()
+os.environ["DATABASE_URL"] = f"sqlite:///{_TMP_DB}"
+os.environ.setdefault("APP_SECRET_KEY", "test-secret-key-for-tests-only")
+os.environ.setdefault("ADMIN_PASSWORD", "admin123")
+
+from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import delete, insert, select  # noqa: E402
+
+from app.auth import get_password_hash  # noqa: E402
+from app.config import ADMIN_PASSWORD, ADMIN_USERNAME  # noqa: E402
+from app.db import engine, get_session, init_db  # noqa: E402
+from app.main import app  # noqa: E402
+from app.models import Language, Lesson, Submission, Task, User, teacher_classes  # noqa: E402
+from app.seed import seed_initial_data  # noqa: E402
 
 init_db()
+seed_initial_data()
 
 client = TestClient(app)
 suffix = uuid.uuid4().hex[:10]
@@ -163,6 +183,9 @@ def main() -> None:
         print("Language assignment access test PASSED")
     finally:
         cleanup()
+        engine.dispose()
+        if _TMP_DB.exists():
+            _TMP_DB.unlink()
 
 
 if __name__ == "__main__":

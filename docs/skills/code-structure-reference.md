@@ -42,7 +42,7 @@ many-exports: frontend/src/api.ts (55)
 
 ```
 152 исходных файла (68 py, 84 ts/js), 18 197 строк, 0 ERROR
-warn > 400 строк: verify_optimizations.py (406) — служебный скрипт
+warn > 400 строк: backend/tests/verify_optimizations.py (406) — служебный скрипт
 module-cycle: нет
 ```
 

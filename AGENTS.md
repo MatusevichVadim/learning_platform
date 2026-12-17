@@ -26,8 +26,8 @@ React 18 + TypeScript + Vite. БД — SQLite в dev, PostgreSQL в prod.
 - 255 пользователей (241 ученик, 13 учителей, 1 админ), 31 441 отправка,
   578 задач, 28 уроков, 6 языков.
 - `tasks.rating` — сложность 1–5, средняя 1.98; 65% задач имеют rating = 1.
-- `users.rating` = сумма `tasks.rating` за уникальные решённые задачи + бонусы
-  за серию 5/10/15/20. `users.rating_bonus` — ручная правка.
+- `users.rating` = сумма `tasks.rating` за уникальные решённые задачи + сумма
+  `user_achievements.stars`. `users.rating_bonus` — ручная правка.
 - Эффективный рейтинг = `rating + rating_bonus`. Рейтинг **не тратится**.
 - Валюта геймификации — отдельное поле `users.coins` + журнал `coin_ledger`.
 - Медиана: 25 звёзд за неделю, 95 звёзд за всё время. Цены обязаны это учитывать.
@@ -40,7 +40,8 @@ React 18 + TypeScript + Vite. БД — SQLite в dev, PostgreSQL в prod.
 - После изменения `tasks.rating` — `POST /api/admin/recompute-ratings`.
 - Не отбирать купленное и не наказывать за пропуск недели.
 - Не дублировать миграции в корне и в `backend/` — новые только в `backend/migrations/`.
-- `projectInfo.md` устарел; источник истины по структуре — скил `taskgym-architecture`.
+- Структура и команды: `README.md`, `docs/README.md`; источник истины по коду — скил `taskgym-architecture`.
+- Обслуживающие скрипты — только в `backend/scripts/`, проверки — в `backend/tests/`, бэкапы — в `backend/backups/`.
 - Меняешь структуру (модули, роуты, таблицы, страницы, API, компоненты) — обнови `taskgym-architecture`: `python .opencode\skills\taskgym-architecture\scripts\architecture_check.py . --update`; проверка без `--update` покажет устаревание.
 
 ## Структурный аудит (deslop-please)
@@ -67,7 +68,15 @@ cd frontend; npm run dev
 start.bat
 
 # аудит экономики
-python .opencode\skills\economy-audit\scripts\economy_report.py backend\backup0812.sqlite3 --days 84
+python .opencode\skills\economy-audit\scripts\economy_report.py backend\backups\backup0812.sqlite3 --days 84
+
+# проверки backend (на временной БД)
+python backend\tests\verify_optimizations.py
+python backend\tests\verify_quiz_limit.py
+python backend\tests\test_language_access.py
+
+# сводка по рабочей БД (только чтение)
+python backend\scripts\db_info.py
 
 # аудит структуры
 python .opencode\skills\code-structure\scripts\structure_report.py .
@@ -75,5 +84,5 @@ python .opencode\skills\code-structure\scripts\structure_report.py .
 
 ## Неизвестно / не трогать
 
-- Production-база — PostgreSQL; локальные скрипты запускать только на копии.
+- Production-база — SQLite/PostgreSQL по `backend/.env`; локальные скрипты запускать только на копии.
 - Папка `deploy/` — отдельный контур, не менять без запроса.

@@ -7,7 +7,7 @@ description: Карта TaskGym (FastAPI + React/TS): модули, роутер
 
 Корень: `D:\WORK\Python\rrrr`. Дети 11–13 лет, **1 занятие в неделю**.
 Backend — FastAPI + SQLAlchemy, frontend — React 18 + TS + Vite.
-БД: dev — SQLite `backend/backend_data.sqlite3`, prod — PostgreSQL.
+БД: dev — SQLite `backend/backend_data.sqlite3`, prod — SQLite/PostgreSQL по `DATABASE_URL`.
 Подробности (API, таблицы, карточка, геймификация): `docs/skills/architecture-reference.md`.
 
 ## Backend (`backend/app/`)
@@ -15,7 +15,7 @@ Backend — FastAPI + SQLAlchemy, frontend — React 18 + TS + Vite.
 - Ядро: config/db/models/schemas, `auth`, `deps`, `access`, `rating`, `stats`, `checker`, `seed`.
 - Достижения: `achievement_types/catalog/store/history/backfill` + `achievements.py` (движок: `recompute_user_progress`, `apply_rating`, pending/ack).
 - Роутеры: `public` (уроки, submit, leaderboard), `profile` (карточка, pending/ack, streak, отправки), `auth`; пакеты `admin/` и `teacher/` по доменам.
-- Миграции — только `backend/migrations/`.
+- Миграции — только `backend/migrations/`; обслуживающие скрипты — `backend/scripts/`, проверки — `backend/tests/`, бэкапы — `backend/backups/`.
 
 ## Frontend (`frontend/src/`)
 
@@ -57,7 +57,7 @@ Backend — FastAPI + SQLAlchemy, frontend — React 18 + TS + Vite.
 
 - Доступ: ученик — только свои `user_languages`; учитель — только свои `teacher_classes`; админ — всё. Новые ручки используют `deps.py`/`access.py`, а не проверяют роли вручную.
 - `submissions`, `tasks`, `users` не менять без бэкапа и причины.
-- `projectInfo.md` устарел; источник истины по структуре — этот скил и код.
-- См. `docs/structure-audit.md`, `docs/achievements-plan.md`, `docs/gamification-plan.md`.
+- Структура и команды: `README.md`, `docs/README.md`; источник истины по коду — этот скил и код.
+- См. `docs/rating-system.md`, `docs/structure-audit.md`, `docs/achievements-plan.md`, `docs/gamification-plan.md`.
 - Запуск: `uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000`; `cd frontend; npm run dev`; оба — `start.bat`.
 - `backend/.env`: `APP_SECRET_KEY`, `ADMIN_PASSWORD`, `DB_PATH`. SQLite: WAL, `foreign_keys=ON`, `busy_timeout=15s`.

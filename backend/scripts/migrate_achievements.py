@@ -6,7 +6,7 @@ from __future__ import annotations
   1. Проверяет, что БД доступна и это SQLite.
   2. Делает резервную копию через штатный SQLite backup API (учитывает WAL).
   3. Применяет backend/migrations/002_achievements.sql (идемпотентно).
-  4. Создаёт индексы производительности (backend/add_performance_indexes.py).
+  4. Создаёт индексы производительности (backend/scripts/add_performance_indexes.py).
   5. Делает dry-run backfill достижений, затем применяет его.
   6. Проверяет целостность БД и печатает сводку.
 
@@ -32,7 +32,7 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 MIGRATION = BACKEND_DIR / "migrations" / "002_achievements.sql"
-INDEX_SCRIPT = BACKEND_DIR / "add_performance_indexes.py"
+INDEX_SCRIPT = BACKEND_DIR / "scripts" / "add_performance_indexes.py"
 
 
 def _sqlite_path() -> Path:
