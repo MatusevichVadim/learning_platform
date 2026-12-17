@@ -41,5 +41,6 @@ COMMIT;
 
 - Новые таблицы геймификации создавать отдельно, без FK на `submissions`.
 - `002_achievements.sql` создаёт `user_achievements` и `custom_achievements`; после миграции — backfill (`python backend/scripts/backfill_achievements.py --dry-run` / `--apply`).
+- Для прода есть единый безопасный скрипт: `python3 backend/scripts/migrate_achievements.py` (бэкап через SQLite backup API → `002_achievements.sql` → индексы → backfill dry-run/apply → проверки). Перед запуском остановить backend, запускать от пользователя сервиса (`learning`).
 - При остановленном сервере копировать все три файла: `backend_data.sqlite3`, `-wal`, `-shm`.
 - Откат: восстановление бэкапа; `DROP`/`RENAME` необратимы. Бэкап — не формальность, а план Б.
