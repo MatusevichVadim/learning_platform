@@ -1,4 +1,36 @@
+import { createContext, useContext } from 'react'
+import type { ReactNode } from 'react'
 import type { Components } from 'react-markdown'
+
+// Отделяем inline-код от блока кода внутри <pre>, чтобы отступы/фон
+// inline-кода не добавляли лишние поля внутри блока.
+const InPreContext = createContext(false)
+
+const inlineCodeStyle = {
+  backgroundColor: '#161b22',
+  padding: '2px 4px',
+  borderRadius: '3px',
+  fontFamily: 'monospace',
+} as const
+
+const blockCodeStyle = {
+  fontFamily: 'monospace',
+  whiteSpace: 'pre',
+} as const
+
+function MarkdownCode({ children, className }: { children?: ReactNode; className?: string }) {
+  const inPre = useContext(InPreContext)
+  if (inPre) {
+    // Убираем завершающий перевод строки fenced code block — иначе внизу
+    // блока кода появляется лишняя пустая строка.
+    return (
+      <code className={className} style={blockCodeStyle}>
+        {String(children ?? '').replace(/\n$/, '')}
+      </code>
+    )
+  }
+  return <code style={inlineCodeStyle}>{children}</code>
+}
 
 /** Компактный Markdown для админских форм: превью описаний и доп. информации. */
 export const adminMarkdownComponents: Components = {
@@ -9,11 +41,13 @@ export const adminMarkdownComponents: Components = {
   ul: ({ children }) => <ul style={{ marginLeft: '16px', marginBottom: '8px' }}>{children}</ul>,
   ol: ({ children }) => <ol style={{ marginLeft: '16px', marginBottom: '8px' }}>{children}</ol>,
   li: ({ children }) => <li style={{ marginBottom: '2px' }}>{children}</li>,
-  code: ({ children }) => (
-    <code style={{ backgroundColor: '#161b22', padding: '2px 4px', borderRadius: '3px', fontFamily: 'monospace' }}>{children}</code>
-  ),
+  code: MarkdownCode,
   pre: ({ children }) => (
-    <pre style={{ backgroundColor: '#161b22', padding: '8px', borderRadius: '4px', overflow: 'auto', marginBottom: '8px' }}>{children}</pre>
+    <InPreContext.Provider value={true}>
+      <pre style={{ backgroundColor: '#161b22', padding: '8px', borderRadius: '4px', overflow: 'auto', marginBottom: '8px' }}>
+        {children}
+      </pre>
+    </InPreContext.Provider>
   ),
   blockquote: ({ children }) => (
     <blockquote style={{ borderLeft: '3px solid #58a6ff', paddingLeft: '8px', marginBottom: '8px', color: '#a9b1bb' }}>{children}</blockquote>
