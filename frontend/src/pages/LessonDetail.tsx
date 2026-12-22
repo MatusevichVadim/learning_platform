@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import CodeInterpreter from '../components/CodeInterpreter'
@@ -28,8 +28,11 @@ function parseQuizSpec(testSpec: string | undefined): { options: string[]; corre
 export default function LessonDetail() {
   const { language, lessonId } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
   const lesson = useLessonProgress(lessonId)
   const [showInfoModal, setShowInfoModal] = useState(false)
+
+  const fromAdmin = Boolean((location.state as { fromAdmin?: boolean } | null)?.fromAdmin)
 
   const isTeacher = (() => {
     try {
@@ -45,10 +48,14 @@ export default function LessonDetail() {
       <div className="btn-row" style={{ marginBottom: '20px', justifyContent: 'space-between' }}>
         <button
           className="btn"
-          onClick={() => (isTeacher ? navigate('/teacher') : navigate(`/lessons/${language}`))}
+          onClick={() => {
+            if (fromAdmin) navigate('/admin', { state: { tab: 'learn' } })
+            else if (isTeacher) navigate('/teacher')
+            else navigate(`/lessons/${language}`)
+          }}
           style={{ backgroundColor: '#6c757d' }}
         >
-          ← Назад к урокам
+          {fromAdmin ? '← Назад в админку' : '← Назад к урокам'}
         </button>
         <div className="btn-row">
           <ProfileLinkButton showProfile={false} />

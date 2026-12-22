@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { adminSubmissions, adminUsers, logout } from '../../api'
 import { useState as useS } from 'react'
 import axios from 'axios'
+import LearnTab from './LearnTab'
 import TasksTab from './TasksTab'
 import LessonsTab from './LessonsTab'
 import LanguagesTab from './LanguagesTab'
@@ -12,8 +13,11 @@ import TeachersTab from './TeachersTab'
 import AdminAchievementsTab from './AchievementsTab'
 import LeaderboardModal from '../../components/LeaderboardModal'
 
+type AdminTab = 'learn' | 'tables' | 'manage'
+
 export default function AdminDashboard() {
   const navigate = useNavigate()
+  const location = useLocation()
   const [users, setUsers] = useState<any[]>([])
   const [subs, setSubs] = useState<any[]>([])
   const [lessonForm, setLessonForm] = useS({ language: 'python', title: '', order_index: 1 })
@@ -22,7 +26,10 @@ export default function AdminDashboard() {
   const [updateTaskForm, setUpdateTaskForm] = useS({ id: 1, title: '', description: '', kind: 'quiz', test_spec: '' })
   const [view, setView] = useS<'add' | 'update'>('add')
   const [section, setSection] = useS<'tasks' | 'lessons' | 'languages' | 'users' | 'teachers' | 'achievements'>('languages')
-  const [adminTab, setAdminTab] = useS<'tables' | 'manage'>('tables')
+  // При входе в админку всегда открываем «Результаты»; вкладку можно передать
+  // состоянием при возврате из просмотра урока.
+  const requestedTab = (location.state as { tab?: AdminTab } | null)?.tab
+  const [adminTab, setAdminTab] = useS<AdminTab>(requestedTab === 'learn' ? 'learn' : 'tables')
   const [showLeaderboard, setShowLeaderboard] = useState(false)
 
   // Pagination and filtering state
@@ -75,6 +82,17 @@ export default function AdminDashboard() {
       <div className="tabs" style={{ justifyContent: 'flex-start' }}>
         <button
           className="tab"
+          onClick={() => setAdminTab('learn')}
+          style={{
+            backgroundColor: adminTab === 'learn' ? '#3dd179' : '#101a2a',
+            color: adminTab === 'learn' ? '#092013' : '#e6edf3',
+            fontWeight: adminTab === 'learn' ? 'bold' : 'normal'
+          }}
+        >
+          Уроки
+        </button>
+        <button
+          className="tab"
           onClick={() => setAdminTab('tables')}
           style={{
             backgroundColor: adminTab === 'tables' ? '#3dd179' : '#101a2a',
@@ -96,6 +114,8 @@ export default function AdminDashboard() {
           Управление
         </button>
       </div>
+
+      {adminTab === 'learn' && <LearnTab />}
 
       {adminTab === 'tables' && (
         <div className="card">
