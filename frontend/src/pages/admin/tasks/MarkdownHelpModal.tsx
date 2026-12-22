@@ -138,16 +138,37 @@ export function MarkdownHelpModal({ onClose }: Props) {
             </blockquote>
           </div>
 
-          <h4 style={h4Style}>Ссылки и изображения</h4>
+          <h4 style={h4Style}>Ссылки</h4>
           <div style={boxStyle}>
-            <div style={{ marginBottom: '8px' }}>
+            <div>
               <code style={codeStyle}>[текст ссылки](url)</code> →{' '}
               <a href="#" style={{ color: '#58a6ff' }}>
                 текст ссылки
               </a>
             </div>
-            <div>
-              <code style={codeStyle}>![alt текст](url изображения)</code> → изображение
+          </div>
+
+          <h4 style={h4Style}>Картинки</h4>
+          <div style={boxStyle}>
+            <div style={{ marginBottom: '8px' }}>
+              Проще всего нажать кнопку <strong style={{ color: '#e6edf3' }}>🖼️ Картинка</strong> в тулбаре —
+              файл загрузится на сервер, а в текст добавится готовая разметка.
+            </div>
+            <div style={{ marginBottom: '8px' }}>
+              <code style={codeStyle}>![подпись](url картинки)</code> — картинка обычного размера.
+            </div>
+            <div style={{ marginBottom: '8px' }}>
+              <code style={codeStyle}>![схема](/uploads/image.png "width=400 align=center")</code>
+            </div>
+            <div style={{ color: '#a9b1bb', fontSize: '12px', lineHeight: 1.6 }}>
+              В кавычках после адреса можно задать размер и выравнивание:
+              <br />
+              <code style={codeStyle}>width=400</code> или <code style={codeStyle}>width=50%</code> — ширина
+              (пиксели или проценты);
+              <br />
+              <code style={codeStyle}>height=200</code> — высота в пикселях;
+              <br />
+              <code style={codeStyle}>align=left|center|right</code> — выравнивание (слева, по центру, справа).
             </div>
           </div>
 

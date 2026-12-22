@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { ReactNode } from 'react'
 import type { Components } from 'react-markdown'
+import { markdownImageStyle, parseMarkdownImageOptions } from '../../components/markdownImage'
 
 // Отделяем inline-код от блока кода внутри <pre>, чтобы отступы/фон
 // inline-кода не добавляли лишние поля внутри блока.
@@ -41,6 +42,18 @@ export const adminMarkdownComponents: Components = {
   ul: ({ children }) => <ul style={{ marginLeft: '16px', marginBottom: '8px' }}>{children}</ul>,
   ol: ({ children }) => <ol style={{ marginLeft: '16px', marginBottom: '8px' }}>{children}</ol>,
   li: ({ children }) => <li style={{ marginBottom: '2px' }}>{children}</li>,
+  img: ({ src, alt, title }) => {
+    const options = parseMarkdownImageOptions(title)
+    return (
+      <img
+        src={src}
+        alt={alt || ''}
+        title={options.title}
+        style={markdownImageStyle(options)}
+        loading="lazy"
+      />
+    )
+  },
   code: MarkdownCode,
   pre: ({ children }) => (
     <InPreContext.Provider value={true}>

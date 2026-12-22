@@ -1,6 +1,8 @@
+import { useRef } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { adminMarkdownComponents } from '../markdownComponents'
+import { insertMarkdownBlock, MarkdownImageButton } from '../MarkdownImageButton'
 
 type Props = {
   value: string
@@ -21,11 +23,30 @@ const smallButton = {
 
 /** Описание задания: plain textarea или Markdown-превью с одинаковым тулбаром. */
 export function DescriptionField({ value, onChange, preview, onTogglePreview, onShowHelp }: Props) {
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+
+  function insertImage(markdown: string) {
+    const textarea = textareaRef.current
+    const start = textarea ? textarea.selectionStart : value.length
+    const end = textarea ? textarea.selectionEnd : value.length
+    const result = insertMarkdownBlock(value, start, end, markdown)
+    onChange(result.value)
+    requestAnimationFrame(() => {
+      if (!textareaRef.current) return
+      textareaRef.current.focus()
+      textareaRef.current.setSelectionRange(result.cursor, result.cursor)
+    })
+  }
+
   return (
     <div className="form-row full-row">
       <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         Описание
         <div style={{ display: 'flex', gap: '8px' }}>
+          <MarkdownImageButton
+            onInsert={insertImage}
+            style={{ ...smallButton, backgroundColor: '#6f42c1' }}
+          />
           <button
             type="button"
             onClick={onShowHelp}
@@ -47,7 +68,12 @@ export function DescriptionField({ value, onChange, preview, onTogglePreview, on
           </ReactMarkdown>
         </div>
       ) : (
-        <textarea className="textarea" value={value} onChange={(e) => onChange(e.target.value)} />
+        <textarea
+          ref={textareaRef}
+          className="textarea"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
       )}
     </div>
   )

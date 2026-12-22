@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import axios from 'axios'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { authHeaders } from '../../../api'
 import { adminMarkdownComponents } from '../markdownComponents'
+import { insertMarkdownBlock, MarkdownImageButton } from '../MarkdownImageButton'
 
 type Props = {
   lessonId: number
@@ -25,6 +26,7 @@ export function AdditionalInfoEditor({ lessonId, onClose, onShowMarkdownHelp }: 
   const [text, setText] = useState('')
   const [preview, setPreview] = useState(false)
   const [rows, setRows] = useState(6)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -47,6 +49,19 @@ export function AdditionalInfoEditor({ lessonId, onClose, onShowMarkdownHelp }: 
     const lines = text.split('\n').length
     setRows(Math.max(6, Math.min(20, lines + 2)))
   }, [text])
+
+  function insertImage(markdown: string) {
+    const textarea = textareaRef.current
+    const start = textarea ? textarea.selectionStart : text.length
+    const end = textarea ? textarea.selectionEnd : text.length
+    const result = insertMarkdownBlock(text, start, end, markdown)
+    setText(result.value)
+    requestAnimationFrame(() => {
+      if (!textareaRef.current) return
+      textareaRef.current.focus()
+      textareaRef.current.setSelectionRange(result.cursor, result.cursor)
+    })
+  }
 
   async function save() {
     try {
@@ -79,6 +94,10 @@ export function AdditionalInfoEditor({ lessonId, onClose, onShowMarkdownHelp }: 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
         <h4 style={{ margin: 0 }}>Редактирование дополнительной информации</h4>
         <div style={{ display: 'flex', gap: '8px' }}>
+          <MarkdownImageButton
+            onInsert={insertImage}
+            style={{ ...helpButtonStyle, backgroundColor: '#6f42c1' }}
+          />
           <button
             type="button"
             onClick={onShowMarkdownHelp}
@@ -114,6 +133,7 @@ export function AdditionalInfoEditor({ lessonId, onClose, onShowMarkdownHelp }: 
         </div>
       ) : (
         <textarea
+          ref={textareaRef}
           className="input"
           value={text}
           onChange={(e) => setText(e.target.value)}

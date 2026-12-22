@@ -171,3 +171,10 @@ export async function adminDeleteAchievement(id: number) {
   const res = await api.delete(`/admin/achievements/${id}`)
   return res.data as { status: string; id: number }
 }
+
+export async function adminUploadMarkdownImage(file: File) {
+  const formData = new FormData()
+  formData.append('file', file)
+  const res = await api.post('/admin/markdown/upload-image', formData)
+  return res.data as { url: string; filename: string }
+}

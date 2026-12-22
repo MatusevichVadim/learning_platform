@@ -37,7 +37,7 @@ Backend — FastAPI + SQLAlchemy, frontend — React 18 + TS + Vite.
 ## Автокарта (обновляется скриптом)
 
 - **Backend core:** `access`, `achievement_backfill`, `achievement_catalog`, `achievement_history`, `achievement_store`, `achievement_types`, `achievements`, `auth`, `checker`, `config`, `db`, `deps`, `main`, `models`, `rating`, `schemas`, `seed`, `stats`
-- **Routers:** `auth`, `profile`, `public`; пакеты: `admin/` → `achievements`, `classes`, `common`, `languages`, `lessons`, `submissions`, `tasks`, `user_card`, `users`; `teacher/` → `classes`, `common`, `content`, `students`, `submissions`
+- **Routers:** `auth`, `profile`, `public`; пакеты: `admin/` → `achievements`, `classes`, `common`, `languages`, `lessons`, `submissions`, `tasks`, `uploads`, `user_card`, `users`; `teacher/` → `classes`, `common`, `content`, `students`, `submissions`
 - **Миграции:** `001_gamification.sql`, `002_achievements.sql`
 - **Таблицы:** `coin_ledger`, `custom_achievements`, `inventory`, `items`, `languages`, `lessons`, `submissions`, `tasks`, `user_achievements`, `user_pets`, `user_streaks`, `users`
 - **Frontend API:** `admin`, `auth`, `client`, `content`, `index`, `profile`, `teacher`, `types`

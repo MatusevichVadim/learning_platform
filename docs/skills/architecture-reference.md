@@ -15,7 +15,7 @@ rrrr/
 │   │   ├── achievement_store.py, achievement_history.py, achievement_backfill.py
 │   │   └── routers/
 │   │       ├── public.py, profile.py, auth.py
-│   │       ├── admin/  (users, languages, lessons, tasks, submissions, achievements, classes, common, user_card)
+│   │       ├── admin/  (users, languages, lessons, tasks, submissions, achievements, classes, common, user_card, uploads)
 │   │       └── teacher/ (classes, content, students, submissions, common)
 │   ├── migrations/ (001_gamification.sql, 002_achievements.sql)
 │   ├── scripts/    (migrate_achievements, backfill_achievements, add_performance_indexes, db_info)
@@ -42,7 +42,7 @@ rrrr/
 | `/api/auth` | `auth.py` | `POST /login`, `POST /logout`, `GET /me` |
 | `/api/profile` | `profile.py` | `GET /summary`, `/card`, `/streak`, `/submissions`, `/submissions/{id}`; `GET /achievements/pending`, `POST /achievements/ack` |
 | `/api/teacher` | `teacher/` | классы, ученики, языки учеников, проверка pending-отправок |
-| `/api/admin` | `admin/` | пользователи, языки, уроки, задачи, отправки, достижения (`/api/admin/achievements`), `POST /recompute-ratings` |
+| `/api/admin` | `admin/` | пользователи, языки, уроки, задачи, отправки, достижения (`/api/admin/achievements`), `POST /recompute-ratings`, загрузка картинок для Markdown (`POST /api/admin/markdown/upload-image`) |
 
 ## Таблицы (SQLite)
 
